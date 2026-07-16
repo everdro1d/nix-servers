@@ -5,5 +5,6 @@
     ./git.nix
     ./fzf.nix
     ./bat.nix
+    ./nvim.nix
   ];
 }
