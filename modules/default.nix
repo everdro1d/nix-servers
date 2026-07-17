@@ -4,5 +4,6 @@
     ./system
     ./networking
     ./tools
+    ./applications
   ];
 }
