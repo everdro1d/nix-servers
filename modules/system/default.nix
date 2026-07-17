@@ -9,6 +9,8 @@
     ./services.nix
   ];
 
+  boot.tmp.cleanOnBoot = true;
+
   environment = {
     sessionVariables = {
       NIX_DOTFILES = "$HOME/nix-dotfiles";
