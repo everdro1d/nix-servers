@@ -4,7 +4,7 @@ let
 in
 {
   options.dro1dSystems.users = lib.mkOption {
-    type = lib.types.attrsOf (lib.types.submodule ({ ... }: {
+    type = lib.types.attrsOf (lib.types.submodule ({ name, ... }: {
       options = {
 
         isAdmin = lib.mkOption {
@@ -18,7 +18,7 @@ in
         };
 
         identity = lib.mkOption {
-          type = lib.types.submodule ({ name, ... }: {
+          type = lib.types.submodule ({ ... }: {
             options = {
 
               username = lib.mkOption {
