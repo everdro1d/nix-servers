@@ -23,6 +23,17 @@ in {
       description = "Boot menu timeout in seconds.";
     };
 
+    defaultEntry = lib.mkOption {
+      type = lib.types.either lib.types.int lib.types.str;
+      default = "0";
+      apply = builtins.toString;
+      description = ''
+        Index of the default menu item to be booted.
+        Can also be set to "saved", which will make GRUB select
+        the menu item that was used at the last boot.
+      '';
+    };
+
     useOSProber = lib.mkOption {
       type = lib.types.bool;
       default = false;
@@ -52,6 +63,7 @@ in {
         useOSProber = cfg.useOSProber;
         efiSupport = cfg.isEfi;
         configurationLimit = 30;
+        default = cfg.defaultEntry;
       };
     };
   };
