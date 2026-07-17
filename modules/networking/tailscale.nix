@@ -18,8 +18,9 @@ in
       search = [ "axolotl-beardie.ts.net" ];
 
       firewall = {
-        trustedInterfaces = [ "tailscale0" ];
+        trustedInterfaces = [ config.services.tailscale.interfaceName ];
 
+        # allows direct P2P conn.
         allowedUDPPorts = [ config.services.tailscale.port ];
       };
     };
