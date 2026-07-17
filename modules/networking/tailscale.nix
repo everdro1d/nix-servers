@@ -1,5 +1,4 @@
-{ config, lib, ... }:
-# enable tailscale and setup
+{ config, lib, pkgs, ... }:
 let
   cfg = config.dro1dSystems.networking.tailscale;
 in
@@ -7,6 +6,12 @@ in
   options.dro1dSystems.networking.tailscale.enable = lib.mkEnableOption "Tailscale Server Setup";
 
   config = lib.mkIf cfg.enable {
+
+    # install globally to utilize taildrop
+    environment.systemPackages = with pkgs; [
+      tailscale
+    ];
+
     # see https://wiki.nixos.org/wiki/Tailscale
     services.tailscale = {
       enable = true;
