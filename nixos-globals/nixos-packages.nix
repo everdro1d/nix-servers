@@ -23,7 +23,6 @@
     bashmount #mount ui
 
     # system utities ---
-    home-manager
 
     # server utils
 

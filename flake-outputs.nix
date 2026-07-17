@@ -22,10 +22,7 @@ in {
         (self + /modules)
 
         home-manager.nixosModules.home-manager {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-
-          home-manager.backupFileExtension = "backup";
+          # see system/home-manager module for other cfgs
           home-manager.extraSpecialArgs = specialArgs;
         }
 
