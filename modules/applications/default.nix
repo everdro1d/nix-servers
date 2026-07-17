@@ -1,4 +1,5 @@
 {
   import = [
+    ./neovim.nix
   ];
 }

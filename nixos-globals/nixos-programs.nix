@@ -5,40 +5,14 @@
 
     tmux.enable = true;
 
-    neovim = {
-      enable = true;
-      viAlias = true;
-      vimAlias = true;
-      defaultEditor = true;
-    };
-
     bash = {
       interactiveShellInit = ''
         eval "$(fzf --bash)"
 
-        function nvim_cd() {
-          local nvim_cwd=""
-          nvim "$@"
-          nvim_cwd=$(cat /tmp/nvim_cwd 2>/dev/null)
-          if [[ -n "$nvim_cwd" && -d "$nvim_cwd" ]]; then
-              cd "$nvim_cwd"
-          fi
-          rm -f /tmp/nvim_cwd
-        }
         export HISTCONTROL=ignoreboth
       '';
 
       shellAliases = {
-        update-nvim = "nix flake update neovim-dotfiles --flake $NIX_DOTFILES";
-
-        # use nvim git tools from cli
-        neogit = "nvim -c Neogit";
-        codediff = "nvim -c CodeDiff";
-
-        "ncd" = "nvim_cd .";
-        ":q" = "exit";
-        "v" = "nvim";
-
         "ff" = "fzf --preview=\"test -f {} && bat {} || ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\"";
 
         "t" = "tmux";
