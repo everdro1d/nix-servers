@@ -7,7 +7,7 @@ in
     type = lib.types.attrsOf (lib.types.submodule ({ name, ... }: {
       options = {
 
-        isAdmin = lib.mkOption {
+        trusted = lib.mkOption {
           type = lib.types.bool;
           default = false;
         };
@@ -58,7 +58,7 @@ in
         group = "users";
 
         extraGroups = lib.mkMerge [
-          (lib.mkIf (u.isAdmin) [ "wheel" "networkmanager" ])
+          (lib.mkIf (u.trusted) [ "wheel" "networkmanager" ])
         ];
 
         openssh.authorizedKeys.keys = u.identity.keys;
