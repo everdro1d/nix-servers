@@ -51,6 +51,7 @@ in {
         device = cfg.device;
         useOSProber = cfg.useOSProber;
         efiSupport = cfg.isEfi;
+        configurationLimit = 30;
       };
     };
   };
