@@ -2,5 +2,6 @@
   import = [
     ./profiles
     ./system
+    ./networking
   ];
 }

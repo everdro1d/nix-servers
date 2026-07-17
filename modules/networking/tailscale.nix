@@ -1,0 +1,39 @@
+{ config, lib, ... }:
+# enable tailscale and setup
+let
+  cfg = config.dro1dSystems.networking.tailscale;
+in
+{
+  options.dro1dSystems.networking.tailscale.enable = lib.mkEnableOption "Tailscale Server Setup";
+
+  config = lib.mkIf cfg.enable {
+    # see https://wiki.nixos.org/wiki/Tailscale
+    tailscale = {
+      enable = true;
+      useRoutingFeatures = "server";
+    };
+
+    networking = {
+      nameservers = [ "100.100.100.100" ];
+      search = [ "axolotl-beardie.ts.net" ];
+
+      firewall = {
+        trustedInterfaces = [ "tailscale0" ];
+
+        allowedUDPPorts = [ config.services.tailscale.port ];
+      };
+    };
+
+    systemd = {
+      services = {
+        tailscaled.serviceConfig.Environment = [
+          "TS_DEBUG_FIREWALL_MODE=nftables"
+        ];
+      };
+
+      network.wait-online.enable = false;
+    };
+
+    boot.initrd.systemd.network.wait-online.enable = false;
+  };
+}
