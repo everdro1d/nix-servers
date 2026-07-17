@@ -32,8 +32,14 @@ in
                 description = "User identity email (used for: git, etc.).";
               };
 
+              keys = lib.mkOption {
+                type = lib.types.listOf lib.types.singleLineStr;
+                default = [];
+                description = "Public keys to add to the user's authorized keys file.";
+              };
             };
           });
+          default = {};
         };
       };
     }));
@@ -54,6 +60,9 @@ in
         extraGroups = lib.mkMerge [
           (lib.mkIf (u.isAdmin) [ "wheel" "networkmanager" ])
         ];
+
+        openssh.authorizedKeys.keys = u.identity.keys;
+
     }) cfg.users;
   };
 }
