@@ -17,6 +17,11 @@ in
           default = "";
         };
 
+        extraGroups = lib.mkOption {
+          type = lib.types.listOf lib.types.singleLineStr;
+          default = [];
+        };
+
         identity = lib.mkOption {
           type = lib.types.submodule ({ ... }: {
             options = {
@@ -57,9 +62,10 @@ in
 
         group = "users";
 
-        extraGroups = lib.mkMerge [
-          (lib.mkIf (u.trusted) [ "wheel" "networkmanager" ])
-        ];
+        extraGroups =
+          []
+          ++ (lib.optionals u.trusted [ "wheel" "networkmanager" ])
+          ++ u.extraGroups;
 
         openssh.authorizedKeys.keys = u.identity.keys;
 
