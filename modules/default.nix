@@ -1,9 +1,9 @@
 {
   import = [
+    ./applications
+    ./networking
     ./profiles
     ./system
-    ./networking
     ./tools
-    ./applications
   ];
 }
