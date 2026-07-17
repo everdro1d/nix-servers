@@ -3,5 +3,6 @@
     ./profiles
     ./system
     ./networking
+    ./tools
   ];
 }
