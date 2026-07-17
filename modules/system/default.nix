@@ -1,6 +1,8 @@
 { hostName, ... }:
 {
   import = [
+    ./bootloader
+
     ./home-manager.nix
 
     ./users.nix

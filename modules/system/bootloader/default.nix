@@ -1,0 +1,5 @@
+{
+  import = [
+    ./grub.nix
+  ];
+}
