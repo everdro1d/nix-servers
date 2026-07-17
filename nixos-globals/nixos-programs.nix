@@ -25,6 +25,7 @@
           fi
           rm -f /tmp/nvim_cwd
         }
+        export HISTCONTROL=ignoreboth
       '';
 
       shellAliases = {

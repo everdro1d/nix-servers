@@ -38,9 +38,6 @@
     };
   };
 
-  time.timeZone = "UTC";
-
-  i18n.defaultLocale = "en_US.UTF-8";
 
   users.users.everdro1d = {
     isNormalUser = true;
@@ -57,18 +54,4 @@
     };
   };
 
-  environment = {
-    sessionVariables = {
-      # global session vars here
-      EDITOR = "nvim";
-      NIX_DOTFILES = "$HOME/nix-dotfiles";
-      HISTCONTROL = "ignoreboth";
-    };
-
-    variables = {
-      # global vars here
-    };
-  };
-
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
 }
