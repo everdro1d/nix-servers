@@ -1,3 +1,4 @@
+{ hostName, ... }:
 {
   import = [
     ./home-manager.nix
@@ -9,6 +10,7 @@
   environment = {
     sessionVariables = {
       NIX_DOTFILES = "$HOME/nix-dotfiles";
+      rebuild-flake = "sudo nixos-rebuild switch --flake $NIX_DOTFILES/#${hostName}";
     };
 
     variables = { };
