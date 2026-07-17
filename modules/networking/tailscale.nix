@@ -8,7 +8,7 @@ in
 
   config = lib.mkIf cfg.enable {
     # see https://wiki.nixos.org/wiki/Tailscale
-    tailscale = {
+    services.tailscale = {
       enable = true;
       useRoutingFeatures = "server";
     };
