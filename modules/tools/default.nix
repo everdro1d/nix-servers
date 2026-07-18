@@ -1,5 +1,6 @@
 {
   import = [
+    ./bandwhich.nix
     ./bat.nix
     ./fzf.nix
     ./git.nix
