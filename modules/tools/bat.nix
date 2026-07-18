@@ -1,19 +1,20 @@
 { config, lib, pkgs, ... }:
 let
+  inherit (lib) mkIf mapAttrs mkEnableOption;
   cfg = config.dro1dSystems.tools.bat;
   users = config.dro1dSystems.users;
 in
 {
-  options.dro1dSystems.tools.bat.enable = lib.mkEnableOption "Enable bat.";
+  options.dro1dSystems.tools.bat.enable = mkEnableOption "Enable bat.";
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
     environment = {
       systemPackages = with pkgs; [
         bat
       ];
     };
 
-    home-manager.users = lib.mapAttrs (username: u: {
+    home-manager.users = mapAttrs (username: u: {
       programs.bat = {
         enable = true;
         config = {

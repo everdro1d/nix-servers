@@ -1,19 +1,20 @@
 { config, lib, ... }:
 let
+  inherit (lib) types mkOption concatLists mapAttrsToList mapAttrs listToAttrs unique;
   cfg = config.dro1dSystems;
 in
 {
-  options.dro1dSystems.services = lib.mkOption {
-    type = lib.types.attrsOf (lib.types.submodule ({ ... }: {
+  options.dro1dSystems.services = mkOption {
+    type = types.attrsOf (types.submodule ({ ... }: {
       options = {
 
-        description = lib.mkOption {
-          type = lib.types.str;
+        description = mkOption {
+          type = types.str;
           default = "";
         };
 
-        group = lib.mkOption {
-          type = lib.types.str;
+        group = mkOption {
+          type = types.str;
           description = "Primary group for the service user. Must not be 'users'.";
         };
 
@@ -24,7 +25,7 @@ in
   };
 
   config = {
-    assertions = lib.concatLists (lib.mapAttrsToList (username: s: [
+    assertions = concatLists (mapAttrsToList (username: s: [
       {
         assertion = s.group != "users";
         message = "Service account '${username}' cannot have 'users' as its primary group.";
@@ -32,14 +33,14 @@ in
     ]) cfg.services);
 
     users.groups = let
-      names = lib.unique (lib.mapAttrsToList (name: s: s.group) cfg.services);
+      names = unique (mapAttrsToList (name: s: s.group) cfg.services);
       groups = map (name: {
         name = name;
         value = {};
       }) names;
-    in lib.listToAttrs groups;
+    in listToAttrs groups;
 
-    users.users = lib.mapAttrs (username: s: {
+    users.users = mapAttrs (username: s: {
       isNormalUser = false;
       isSystemUser = true;
 

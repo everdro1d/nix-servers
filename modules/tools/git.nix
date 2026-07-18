@@ -1,21 +1,22 @@
 { self, config, lib, pkgs, ... }:
 let
+  inherit (lib) mkIf types mkOption mapAttrs mkEnableOption;
   cfg = config.dro1dSystems.tools.git;
   users = config.dro1dSystems.users;
 in
 {
-  options.dro1dSystems.tools.git = lib.mkOption {
-    type = lib.types.submodule ({ ... }: {
+  options.dro1dSystems.tools.git = mkOption {
+    type = types.submodule ({ ... }: {
       options = {
-        enable = lib.mkEnableOption "Enable git.";
+        enable = mkEnableOption "Enable git.";
 
-        defaultBranch = lib.mkOption {
-          type = lib.types.str;
+        defaultBranch = mkOption {
+          type = types.str;
           default = "master";
         };
 
-        defaultPullRebase = lib.mkOption {
-          type = lib.types.bool;
+        defaultPullRebase = mkOption {
+          type = types.bool;
           default = true;
         };
 
@@ -25,7 +26,7 @@ in
     description = "Configure git config.";
   };
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
     environment.systemPackages = with pkgs; [
       git
       git-filter-repo
@@ -38,7 +39,7 @@ in
       lfs.enable = true;
     };
 
-    home-manager.users = lib.mapAttrs (username: u: {
+    home-manager.users = mapAttrs (username: u: {
       programs.git = {
         enable = true;
         lfs.enable = true;

@@ -1,11 +1,12 @@
 { config, lib, pkgs, ... }:
 let
+  inherit (lib) mkIf mkEnableOption;
   cfg = config.dro1dSystems.services.tailscale;
 in
 {
-  options.dro1dSystems.services.tailscale.enable = lib.mkEnableOption "Tailscale Server Setup";
+  options.dro1dSystems.services.tailscale.enable = mkEnableOption "Tailscale Server Setup";
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
 
     # install globally to utilize taildrop
     environment.systemPackages = with pkgs; [

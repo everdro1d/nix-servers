@@ -1,9 +1,10 @@
 { config, lib, hostName, ... }:
 let
-  adminUser = lib.findFirst
+  inherit (lib) findFirst mapAttrsToList getName;
+  adminUser = findFirst
     (u: u.trusted)
     { name = "root"; } # fallback
-    (lib.mapAttrsToList (name: value: value // { name = name; }) config.dro1dSystems.users);
+    (mapAttrsToList (name: value: value // { name = name; }) config.dro1dSystems.users);
 
   homeDir = if adminUser.name == "root" then "/root" else "/home/${adminUser.name}";
   flakePath = "${homeDir}/dotfiles";
@@ -55,7 +56,7 @@ in {
       permittedInsecurePackages = [];
 
       # redundant when allowUnfree is true.
-      #allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [];
+      #allowUnfreePredicate = pkg: builtins.elem (getName pkg) [];
     };
   };
 }

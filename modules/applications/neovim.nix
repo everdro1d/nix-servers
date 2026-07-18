@@ -1,12 +1,14 @@
 { inputs, config, lib, pkgs, ... }:
 let
+  inherit (lib) mkIf mkEnableOption mapAttrs;
+
   cfg = config.dro1dSystems.applications.neovim;
   users = config.dro1dSystems.users;
 in
 {
-  options.dro1dSystems.applications.neovim.enable = lib.mkEnableOption "Enable and setup Neovim";
+  options.dro1dSystems.applications.neovim.enable = mkEnableOption "Enable and setup Neovim";
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
     programs.neovim = {
       enable = true;
       viAlias = true;
@@ -48,7 +50,7 @@ in
         inputs.neovim-dotfiles.homeFiles.nvimConfig
       ];
 
-      users = lib.mapAttrs (username: u: {
+      users = mapAttrs (username: u: {
         programs.neovim = {
           enable = true;
 

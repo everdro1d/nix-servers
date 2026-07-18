@@ -1,5 +1,6 @@
 { config, lib, pkgs, ... }:
 let
+  inherit (lib) mkIf mapAttrs mkEnableOption;
   cfg = config.dro1dSystems.tools.fzf;
   users = config.dro1dSystems.users;
 
@@ -7,9 +8,9 @@ let
            then "bat" else "cat";
 in
 {
-  options.dro1dSystems.tools.fzf.enable = lib.mkEnableOption "Enable fzf.";
+  options.dro1dSystems.tools.fzf.enable = mkEnableOption "Enable fzf.";
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
     environment = {
       systemPackages = with pkgs; [
         fzf
@@ -20,7 +21,7 @@ in
       };
     };
 
-    home-manager.users = lib.mapAttrs (username: u: {
+    home-manager.users = mapAttrs (username: u: {
       programs.fzf =
       let
         shell = if config.users.users.username.shell != null
@@ -36,7 +37,7 @@ in
           "--info inline"
         ];
 
-        tmux = lib.mkIf (config.dro1dSystems.tools.tmux.enable) {
+        tmux = mkIf (config.dro1dSystems.tools.tmux.enable) {
           enableShellIntegration = true;
         };
 

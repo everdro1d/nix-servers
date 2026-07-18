@@ -1,31 +1,32 @@
 { config, lib, pkgs, ... }:
 let
+  inherit (lib) mkIf types mkOption mkEnableOption optionals;
   cfg = config.dro1dSystems.environment.shells;
 in
 {
   options.dro1dSystems.environment.shells = {
-    enable = lib.mkEnableOption "Enable default shell configurations.";
+    enable = mkEnableOption "Enable default shell configurations.";
 
-    defaultShell = lib.mkOption {
-      type = lib.types.enum [ "bash" "zsh" "fish" ];
+    defaultShell = mkOption {
+      type = types.enum [ "bash" "zsh" "fish" ];
       default = "bash";
       description = "Set default shell for all users.";
     };
 
-    historyControl = lib.mkOption {
-      type = lib.types.str;
+    historyControl = mkOption {
+      type = types.str;
       default = "ignoreboth";
       description = "Value for Bash HISTCONTROL variable (e.g., ignorespace, ignoredups, ignoreboth).";
     };
 
-    historySize = lib.mkOption {
-      type = lib.types.int;
+    historySize = mkOption {
+      type = types.int;
       default = 10000;
       description = "Number of history lines to retain.";
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
 
     users.defaultUserShell = pkgs."${cfg.defaultShell}";
     programs."${cfg.defaultShell}".enable = true;
@@ -59,8 +60,8 @@ in
         "SHARE_HISTORY"
         "AUTO_CD"
         "EXTENDED_GLOB"
-      ] ++ lib.optionals (cfg.historyControl == "ignoreboth" || cfg.historyControl == "ignoredups") [ "HIST_IGNORE_DUPS" ]
-        ++ lib.optionals (cfg.historyControl == "ignoreboth" || cfg.historyControl == "ignorespace") [ "HIST_IGNORE_SPACE" ];
+      ] ++ optionals (cfg.historyControl == "ignoreboth" || cfg.historyControl == "ignoredups") [ "HIST_IGNORE_DUPS" ]
+        ++ optionals (cfg.historyControl == "ignoreboth" || cfg.historyControl == "ignorespace") [ "HIST_IGNORE_SPACE" ];
 
       interactiveShellInit = ''
         export HISTSIZE=${toString cfg.historySize}

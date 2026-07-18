@@ -1,12 +1,13 @@
 { config, lib, pkgs, ... }:
 let
+  inherit (lib) mkIf mapAttrs mkEnableOption;
   cfg = config.dro1dSystems.tools.tmux;
   users = config.dro1dSystems.users;
 in
 {
-  options.dro1dSystems.tools.tmux.enable = lib.mkEnableOption "Enable tmux and tmuxinator.";
+  options.dro1dSystems.tools.tmux.enable = mkEnableOption "Enable tmux and tmuxinator.";
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
     environment = {
       systemPackages = with pkgs; [
         tmux
@@ -22,7 +23,7 @@ in
       };
     };
 
-    home-manager.users = lib.mapAttrs (username: u: {
+    home-manager.users = mapAttrs (username: u: {
       programs.tmux = {
         enable = true;
         clock24 = true;

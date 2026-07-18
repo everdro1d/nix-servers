@@ -1,44 +1,45 @@
 { config, lib, ... }:
 let
+  inherit (lib) types mkOption mapAttrs optionals;
   cfg = config.dro1dSystems;
 in
 {
-  options.dro1dSystems.users = lib.mkOption {
-    type = lib.types.attrsOf (lib.types.submodule ({ name, ... }: {
+  options.dro1dSystems.users = mkOption {
+    type = types.attrsOf (types.submodule ({ name, ... }: {
       options = {
 
-        trusted = lib.mkOption {
-          type = lib.types.bool;
+        trusted = mkOption {
+          type = types.bool;
           default = false;
         };
 
-        description = lib.mkOption {
-          type = lib.types.str;
+        description = mkOption {
+          type = types.str;
           default = "${name}";
         };
 
-        extraGroups = lib.mkOption {
-          type = lib.types.listOf lib.types.singleLineStr;
+        extraGroups = mkOption {
+          type = types.listOf types.singleLineStr;
           default = [];
         };
 
-        identity = lib.mkOption {
-          type = lib.types.submodule ({ ... }: {
+        identity = mkOption {
+          type = types.submodule ({ ... }: {
             options = {
 
-              username = lib.mkOption {
-                type = lib.types.str;
+              username = mkOption {
+                type = types.str;
                 default = name;
                 description = "User identity name (used for: git, etc.).";
               };
 
-              email = lib.mkOption {
-                type = lib.types.str;
+              email = mkOption {
+                type = types.str;
                 description = "User identity email (used for: git, etc.).";
               };
 
-              keys = lib.mkOption {
-                type = lib.types.listOf lib.types.singleLineStr;
+              keys = mkOption {
+                type = types.listOf types.singleLineStr;
                 default = [];
                 description = "Public keys to add to the user's authorized keys file.";
               };
@@ -54,7 +55,7 @@ in
   };
 
   config = {
-    users.users = lib.mapAttrs (username: u: {
+    users.users = mapAttrs (username: u: {
         isNormalUser = true;
         isSystemUser = false;
 
@@ -64,7 +65,7 @@ in
 
         extraGroups =
           []
-          ++ (lib.optionals u.trusted [ "wheel" "networkmanager" ])
+          ++ (optionals u.trusted [ "wheel" "networkmanager" ])
           ++ u.extraGroups;
 
         openssh.authorizedKeys.keys = u.identity.keys;

@@ -1,11 +1,12 @@
 { config, lib, pkgs, ... }:
 let
+  inherit (lib) mkIf mkEnableOption;
   cfg = config.dro1dSystems.tools.bandwhich;
 in
 {
-  options.dro1dSystems.tools.bandwhich.enable = lib.mkEnableOption "Enable bandwhich.";
+  options.dro1dSystems.tools.bandwhich.enable = mkEnableOption "Enable bandwhich.";
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
     environment = {
       systemPackages = with pkgs; [
         bandwhich

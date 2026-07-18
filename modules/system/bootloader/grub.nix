@@ -1,30 +1,31 @@
 { config, lib, ... }:
 let
+  inherit (lib) mkIf types mkOption mkEnableOption;
   cfg = config.dro1dSystems.bootloader.grub;
 in {
   options.dro1dSystems.bootloader.grub = {
-    enable = lib.mkEnableOption "GRUB bootloader configuration";
+    enable = mkEnableOption "GRUB bootloader configuration";
 
-    isEfi = lib.mkOption {
-      type = lib.types.bool;
+    isEfi = mkOption {
+      type = types.bool;
       default = true;
       description = "Whether the target system is EFI.";
     };
 
-    device = lib.mkOption {
-      type = lib.types.str;
+    device = mkOption {
+      type = types.str;
       default = if cfg.isEfi then "nodev" else "/dev/sda";
       description = "The device where GRUB should be installed. For BIOS, specify the raw disk.";
     };
 
-    timeout = lib.mkOption {
-      type = lib.types.int;
+    timeout = mkOption {
+      type = types.int;
       default = 10;
       description = "Boot menu timeout in seconds.";
     };
 
-    defaultEntry = lib.mkOption {
-      type = lib.types.either lib.types.int lib.types.str;
+    defaultEntry = mkOption {
+      type = types.either types.int types.str;
       default = "0";
       apply = builtins.toString;
       description = ''
@@ -34,25 +35,25 @@ in {
       '';
     };
 
-    useOSProber = lib.mkOption {
-      type = lib.types.bool;
+    useOSProber = mkOption {
+      type = types.bool;
       default = false;
       description = "Whether to look for other operating systems.";
     };
 
-    efiSysMountPoint = lib.mkOption {
-      type = lib.types.str;
+    efiSysMountPoint = mkOption {
+      type = types.str;
       default = "/boot";
       description = "The mount point of the EFI system partition (ignored in BIOS mode).";
     };
   };
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
     boot.loader = {
       systemd-boot.enable = false;
       timeout = cfg.timeout;
 
-      efi = lib.mkIf (cfg.isEfi) {
+      efi = mkIf (cfg.isEfi) {
         canTouchEfiVariables = true;
         efiSysMountPoint = cfg.efiSysMountPoint;
       };

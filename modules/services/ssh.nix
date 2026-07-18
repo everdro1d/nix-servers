@@ -1,28 +1,29 @@
 { config, lib, ... }:
 let
+  inherit (lib) mkIf mkOption types mkEnableOption mapAttrs optionalAttrs;
   cfg = config.dro1dSystems.services.ssh;
   users = config.dro1dSystems.users;
 in
 {
-  options.dro1dSystems.services.ssh = lib.mkOption {
-    type = lib.types.submodule ({ ... }: {
+  options.dro1dSystems.services.ssh = mkOption {
+    type = types.submodule ({ ... }: {
       options = {
-        enable = lib.mkEnableOption "Enable ssh.";
+        enable = mkEnableOption "Enable ssh.";
 
-        allowGlobal = lib.mkOption {
-          type = lib.types.bool;
+        allowGlobal = mkOption {
+          type = types.bool;
           default = false;
           description = "Open firewall on port 22 for all connections. Either this or Tailscale must be enabled.";
         };
 
-        startWhenNeeded = lib.mkOption {
-          type = lib.types.bool;
+        startWhenNeeded = mkOption {
+          type = types.bool;
           default = true;
           description = "Only activate the agent when it is called upon.";
         };
 
-        whitelistedInterface = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
+        whitelistedInterface = mkOption {
+          type = types.nullOr types.str;
           default = null;
           description = "Optionally define an interface to whitelist for connecting.";
         };
@@ -33,7 +34,7 @@ in
     description = "Configure ssh.";
   };
 
-  config = lib.mkIf cfg.enable {
+  config = mkIf cfg.enable {
     assertions = [
       {
         assertion = !(cfg.allowGlobal && cfg.whitelistedInterface != null);
@@ -66,13 +67,13 @@ in
 
     programs.ssh.startAgent = !cfg.startWhenNeeded;
 
-    networking.firewall.interfaces = lib.optionalAttrs (config.services.tailscale.enable) {
+    networking.firewall.interfaces = optionalAttrs (config.services.tailscale.enable) {
       "${config.services.tailscale.interfaceName}".allowedTCPPorts = [ 22 ];
-    } // lib.optionalAttrs (cfg.whitelistedInterface != null) {
+    } // optionalAttrs (cfg.whitelistedInterface != null) {
       "${cfg.whitelistedInterface}".allowedTCPPorts = [ 22 ];
     };
 
-    home-manager.users = lib.mapAttrs (username: u: {
+    home-manager.users = mapAttrs (username: u: {
       programs.ssh = {
         enable = true;
 

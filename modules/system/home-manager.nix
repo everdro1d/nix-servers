@@ -1,5 +1,6 @@
 { config, lib, pkgs, ... }:
 let
+  inherit (lib) mapAttrs;
   users = config.dro1dSystems.users;
 in
 {
@@ -11,7 +12,7 @@ in
   home-manager.useUserPackages = true;
   home-manager.backupFileExtension = "backup";
 
-  home-manager.users = lib.mapAttrs (username: u: {
+  home-manager.users = mapAttrs (username: u: {
     home.stateVersion = config.system.stateVersion;
   }) users;
 }
