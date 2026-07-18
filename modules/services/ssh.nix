@@ -2,7 +2,7 @@
 let
   inherit (lib) mkIf mkOption types mkEnableOption mapAttrs optionalAttrs;
   cfg = config.dro1dSystems.services.ssh;
-  users = config.dro1dSystems.users;
+  users = config.dro1dSystems.users.users;
 in
 {
   options.dro1dSystems.services.ssh = mkOption {

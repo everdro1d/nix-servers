@@ -2,7 +2,7 @@
 let
   inherit (lib) mkIf mapAttrs mkEnableOption;
   cfg = config.dro1dSystems.tools.tmux;
-  users = config.dro1dSystems.users;
+  users = config.dro1dSystems.users.users;
 in
 {
   options.dro1dSystems.tools.tmux.enable = mkEnableOption "Enable tmux and tmuxinator.";

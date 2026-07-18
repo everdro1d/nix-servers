@@ -1,7 +1,7 @@
 { config, lib, pkgs, ... }:
 let
   inherit (lib) mapAttrs;
-  users = config.dro1dSystems.users;
+  users = config.dro1dSystems.users.users;
 in
 {
   environment.systemPackages = with pkgs; [

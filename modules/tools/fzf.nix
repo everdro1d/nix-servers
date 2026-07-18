@@ -2,7 +2,7 @@
 let
   inherit (lib) mkIf mapAttrs mkEnableOption;
   cfg = config.dro1dSystems.tools.fzf;
-  users = config.dro1dSystems.users;
+  users = config.dro1dSystems.users.users;
 
   useBat = if config.dro1dSystems.tools.bat.enable
            then "bat" else "cat";
@@ -24,8 +24,8 @@ in
     home-manager.users = mapAttrs (username: u: {
       programs.fzf =
       let
-        shell = if config.users.users.username.shell != null
-                then config.users.users.username.shell
+        shell = if config.users.users.${username}.shell != null
+                then config.users.users.${username}.shell
                 else pkgs.bash;
       in {
         enable = true;
@@ -45,11 +45,11 @@ in
         enableZshIntegration  = shell == pkgs.zsh;
         enableFishIntegration = shell == pkgs.fish;
 
-        fileWidgetOptions = [
+        fileWidget.options = [
           "--preview=\"test -f {} && ${useBat} {} || ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\""
         ];
 
-        changeDirWidgetOptions = [
+        changeDirWidget.options = [
           "--preview=\"test -d {} && ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\" || ${useBat} {}"
         ];
       };

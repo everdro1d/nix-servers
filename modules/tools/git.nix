@@ -2,7 +2,7 @@
 let
   inherit (lib) mkIf types mkOption mapAttrs mkEnableOption;
   cfg = config.dro1dSystems.tools.git;
-  users = config.dro1dSystems.users;
+  users = config.dro1dSystems.users.users;
 in
 {
   options.dro1dSystems.tools.git = mkOption {

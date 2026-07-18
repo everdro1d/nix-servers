@@ -1,10 +1,10 @@
 { config, lib, ... }:
 let
   inherit (lib) types mkOption mapAttrs optionals;
-  cfg = config.dro1dSystems;
+  cfg = config.dro1dSystems.users;
 in
 {
-  options.dro1dSystems.users = mkOption {
+  options.dro1dSystems.users.users = mkOption {
     type = types.attrsOf (types.submodule ({ name, ... }: {
       options = {
 
