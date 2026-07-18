@@ -6,16 +6,12 @@
     ./home-manager.nix
     ./nix.nix
 
+    ./shells.nix
     ./users.nix
     ./services.nix
   ];
 
   # --- MISC ---
-
-  environment = {
-    sessionVariables = { };
-    variables = { };
-  };
 
   time.timeZone = "UTC";
 
