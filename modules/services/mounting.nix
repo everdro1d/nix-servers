@@ -1,0 +1,86 @@
+{ config, lib, pkgs, ... }:
+let
+  cfg = config.dro1dSystems.services.mounting;
+in
+{
+  options.dro1dSystems.services.mounting = lib.mkOption {
+    type = lib.types.submodule ({ ... }: {
+      options = {
+
+        enable = lib.mkEnableOption "Automate mounting and proper power management for devices.";
+
+        harden = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Enable USB-specific security hardening.";
+        };
+
+        powerManagement = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Enable aggressive power savings for connected storage.";
+        };
+
+        mountPath = lib.mkOption {
+          type = lib.types.str;
+          default = "/run/media";
+          description = "The base directory where devices are automatically mounted.";
+        };
+
+      };
+    });
+    default = {};
+  };
+
+  config = lib.mkIf cfg.enable {
+    services = {
+
+      udisks2 = {
+        enable = true;
+        settings = {
+          "mount_options.conf" = {
+            defaults = {
+              # nosuid: prevents set-user-ID executables on the drive from running as root
+              # nodev: blocks access to special hardware device files
+              allow = "nosuid,nodev,nofail,noatime,uid=$UID,gid=$GID";
+            };
+          };
+        };
+      };
+
+      devmon = {
+        enable = true;
+        # pwr off and spin down safely on unmount
+        arguments = "--unmount-removable --detach-on-unmount";
+      };
+
+    };
+
+    # ensure port depowers after unmount
+    hardware.usbStorage.manageShutdown = true;
+
+    environment.systemPackages = with pkgs; [
+      exfat      # SD cards and LFS
+      ntfs3g     # Fix dirty windows drives
+      dosfstools # FAT32 (EFI & USBs)
+    ];
+
+    services.tlp.settings = lib.mkIf cfg.powerManagement {
+      USB_AUTOSUSPEND = 1;
+
+      USB_EXCLUDE_AUDIO = 1; # exclude audio interfaces
+      USB_EXCLUDE_PHONE = 1; # allow phone charging
+
+      SATA_LINKPWR_ON_BAT = "MED_POWER_SAVING";
+      SATA_LINKPWR_ON_AC = "MAX_PERFORMANCE";
+    };
+
+    services.usbguard = lib.mkIf cfg.harden {
+      enable = true;
+      impliedPolicy = "block"; # block unknown devices by default
+      # see blocked:  sudo usbguard list-devices
+      # temp unblock: sudo usbguard allow-device <ID>
+      # perm unblock: sudo usbguard allow-device -p <ID>
+    };
+  };
+}
