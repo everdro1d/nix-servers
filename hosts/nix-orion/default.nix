@@ -46,7 +46,7 @@
       };
     };
 
-    environment.shells.enable = true;
+    shells.enable = true;
 
   };
 
