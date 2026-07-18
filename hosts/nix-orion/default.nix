@@ -6,13 +6,9 @@
 
   dro1dSystems = {
 
-    users = {
-
-      everdro1d = {
-        identity.email = "everdro1d-github@pm.me";
-        trusted = true;
-      };
-
+    users.users.everdro1d = {
+      identity.email = "everdro1d-github@pm.me";
+      trusted = true;
     };
 
     bootloader.grub.enable = true;
