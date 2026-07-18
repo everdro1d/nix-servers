@@ -1,14 +1,11 @@
-{ pkgs, ... }:
+{ ... }:
 {
   import = [
     ./bandwhich.nix
     ./bat.nix
     ./fzf.nix
     ./git.nix
+    ./packages.nix
     ./tmux.nix
-  ];
-
-  environment.systemPackages = with pkgs; [
-    htop
   ];
 }
