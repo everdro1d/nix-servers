@@ -1,4 +1,4 @@
-{ config, lib, ... }:
+{ config, lib, hostName, ... }:
 let
   adminUser = lib.findFirst
     (u: u.trusted)
@@ -8,8 +8,14 @@ let
   homeDir = if adminUser.name == "root" then "/root" else "/home/${adminUser.name}";
   flakePath = "${homeDir}/dotfiles";
 in {
-  environment.variables = {
-    FLAKE = flakePath;
+
+  environment = {
+    variables = {
+      FLAKE = flakePath;
+    };
+    sessionVariables = {
+      rebuild-flake = "sudo nixos-rebuild switch --flake $FLAKE/#${hostName}";
+    };
   };
 
   nix = {
@@ -24,6 +30,8 @@ in {
     # prefer nh clean
     gc.automatic = false;
   };
+
+  boot.tmp.cleanOnBoot = true;
 
   programs.nh = {
     enable = true;

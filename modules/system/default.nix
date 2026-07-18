@@ -10,13 +10,10 @@
     ./services.nix
   ];
 
-  boot.tmp.cleanOnBoot = true;
+  # --- MISC ---
 
   environment = {
-    sessionVariables = {
-      rebuild-flake = "sudo nixos-rebuild switch --flake $FLAKE/#${hostName}";
-    };
-
+    sessionVariables = { };
     variables = { };
   };
 
