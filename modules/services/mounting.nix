@@ -27,6 +27,9 @@ in
           description = "The base directory where devices are automatically mounted.";
         };
 
+        tui = {
+          enable = lib.mkEnableOption "Enable bashmount - mounting tui.";
+        };
       };
     });
     default = {};
@@ -63,7 +66,7 @@ in
       exfat      # SD cards and LFS
       ntfs3g     # Fix dirty windows drives
       dosfstools # FAT32 (EFI & USBs)
-    ];
+    ] ++ lib.optionals (cfg.tui.enable) [ bashmount ];
 
     services.tlp.settings = lib.mkIf cfg.powerManagement {
       USB_AUTOSUSPEND = 1;
