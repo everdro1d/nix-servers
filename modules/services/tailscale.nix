@@ -1,9 +1,9 @@
 { config, lib, pkgs, ... }:
 let
-  cfg = config.dro1dSystems.networking.tailscale;
+  cfg = config.dro1dSystems.services.tailscale;
 in
 {
-  options.dro1dSystems.networking.tailscale.enable = lib.mkEnableOption "Tailscale Server Setup";
+  options.dro1dSystems.services.tailscale.enable = lib.mkEnableOption "Tailscale Server Setup";
 
   config = lib.mkIf cfg.enable {
 

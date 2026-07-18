@@ -1,7 +1,6 @@
 { hostName, ... }:
 {
   import = [
-    ./tailscale.nix
   ];
 
   networking = {
