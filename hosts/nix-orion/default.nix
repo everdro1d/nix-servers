@@ -1,9 +1,5 @@
 { config, ... }:
 {
-  import = [
-    #./hardware-configuration.nix
-  ];
-
   dro1dSystems = {
 
     users.users.everdro1d = {

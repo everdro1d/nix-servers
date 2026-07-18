@@ -14,7 +14,8 @@
   ) (builtins.readDir hostsDir));
 in {
   nixosConfigurations = lib.genAttrs hostNames (hostName:
-    let specialArgs = { inherit inputs self hostName; };
+    let
+      specialArgs = { inherit inputs self hostName; };
     in nixpkgs.lib.nixosSystem {
       inherit specialArgs;
 
@@ -26,7 +27,8 @@ in {
           home-manager.extraSpecialArgs = specialArgs;
         }
 
-        (hostsDir + "/${hostName}")
+        (hostsDir + "/${hostName}/default.nix")
+        (hostsDir + "/${hostName}/hardware-configuration.nix")
       ];
     }
   );
