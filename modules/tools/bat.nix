@@ -11,9 +11,6 @@ in
       systemPackages = with pkgs; [
         bat
       ];
-
-      shellAliases = {
-      };
     };
 
     home-manager.users = lib.mapAttrs (username: u: {

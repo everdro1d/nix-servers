@@ -1,4 +1,4 @@
-{ hostName, ... }:
+{ ... }:
 {
   import = [
     ./bootloader
