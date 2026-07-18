@@ -32,7 +32,7 @@ in
         }
       '';
       shellAliases = {
-        update-nvim = "nix flake update neovim-dotfiles --flake $NIX_DOTFILES";
+        update-nvim = "nix flake update neovim-dotfiles --flake $FLAKE";
 
         neogit = "nvim -c Neogit";
         codediff = "nvim -c CodeDiff";

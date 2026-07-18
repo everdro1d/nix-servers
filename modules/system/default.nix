@@ -14,8 +14,7 @@
 
   environment = {
     sessionVariables = {
-      NIX_DOTFILES = "$HOME/nix-dotfiles";
-      rebuild-flake = "sudo nixos-rebuild switch --flake $NIX_DOTFILES/#${hostName}";
+      rebuild-flake = "sudo nixos-rebuild switch --flake $FLAKE/#${hostName}";
     };
 
     variables = { };
@@ -25,5 +24,4 @@
 
   i18n.defaultLocale = "en_US.UTF-8";
 
-  nix.settings.experimental-features = [ "nix-command" "flakes" ];
 }
