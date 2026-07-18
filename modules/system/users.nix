@@ -14,7 +14,7 @@ in
 
         description = lib.mkOption {
           type = lib.types.str;
-          default = "";
+          default = "${name}";
         };
 
         extraGroups = lib.mkOption {
