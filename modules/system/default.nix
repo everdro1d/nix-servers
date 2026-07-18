@@ -4,6 +4,7 @@
     ./bootloader
 
     ./home-manager.nix
+    ./nix.nix
 
     ./users.nix
     ./services.nix
