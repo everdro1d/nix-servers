@@ -17,11 +17,11 @@
 
     bootloader.grub.enable = true;
 
+    # replace these with profiles later (mostly)
     applications = {
       neovim.enable = true;
     };
 
-    # replace this (and applications) with profiles later (mostly)
     tools = {
       tmux.enable = true;
       git.enable = true;
@@ -30,6 +30,10 @@
       bat.enable = true;
 
       bandwhich.enable = true;
+    };
+
+    packages = {
+      htop.enable = true;
     };
 
     services = {
