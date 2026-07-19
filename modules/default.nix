@@ -6,5 +6,7 @@
     ./services
     ./system
     ./tools
+
+    ./options.nix
   ];
 }
