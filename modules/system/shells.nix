@@ -29,10 +29,9 @@ in
   config = mkIf cfg.enable {
 
     users.defaultUserShell = pkgs."${cfg.defaultShell}";
-    programs."${cfg.defaultShell}".enable = true;
 
-    programs.bash = {
-      enableCompletion = true;
+    programs.bash = mkIf (cfg.defaultShell == "bash") {
+      enable = true;
 
       shellOpts = [
         "histappend"
@@ -51,7 +50,8 @@ in
       '';
     };
 
-    programs.zsh = {
+    programs.zsh = mkIf (cfg.defaultShell == "zsh") {
+      enable = true;
       enableCompletion = true;
 
       setOptions = [
@@ -74,7 +74,8 @@ in
       '';
     };
 
-    programs.fish = {
+    programs.fish = mkIf (cfg.defaultShell == "fish") {
+      enable = true;
       interactiveShellInit = ''
         set -g fish_greeting ""
         fish_vi_key_bindings
