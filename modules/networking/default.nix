@@ -1,6 +1,6 @@
 { ... }:
 {
-  import = [
+  imports = [
     ./networking.nix
     ./firewall.nix
   ];

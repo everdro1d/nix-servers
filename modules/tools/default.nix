@@ -1,6 +1,6 @@
 { ... }:
 {
-  import = [
+  imports = [
     ./bandwhich.nix
     ./bat.nix
     ./fzf.nix

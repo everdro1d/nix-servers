@@ -1,6 +1,6 @@
 { ... }:
 {
-  import = [
+  imports = [
     ./bootloader
 
     ./home-manager.nix
