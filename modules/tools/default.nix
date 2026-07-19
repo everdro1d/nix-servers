@@ -8,4 +8,9 @@
     ./packages.nix
     ./tmux.nix
   ];
+
+  options.dro1dSystems = {
+    tools        = {};
+    packages     = {};
+  };
 }
