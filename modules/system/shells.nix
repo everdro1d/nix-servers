@@ -32,6 +32,7 @@ in
 
     programs.bash = mkIf (cfg.defaultShell == "bash") {
       enable = true;
+      completion.enable = true;
 
       interactiveShellInit = ''
         export HISTCONTROL="${cfg.historyControl}"
