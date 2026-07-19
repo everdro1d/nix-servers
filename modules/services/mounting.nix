@@ -52,13 +52,14 @@ in
         };
       };
 
-      devmon = {
-        enable = true;
-        # pwr off and spin down safely on unmount
-        arguments = "--unmount-removable --detach-on-unmount";
-      };
-
+      devmon.enable = true;
     };
+
+    # pwr off safely on unmount of drive
+    systemd.services.devmon.serviceConfig.ExecStart = lib.mkForce [
+      ""
+        "${pkgs.udevil}/bin/devmon --unmount-removable --detach-on-unmount"
+    ];
 
     # ensure port depowers after unmount
     hardware.usbStorage.manageShutdown = true;
@@ -81,7 +82,7 @@ in
 
     services.usbguard = mkIf cfg.harden {
       enable = true;
-      impliedPolicy = "block"; # block unknown devices by default
+      implicitPolicyTarget = "block"; # block unknown devices by default
       # see blocked:  sudo usbguard list-devices
       # temp unblock: sudo usbguard allow-device <ID>
       # perm unblock: sudo usbguard allow-device -p <ID>
