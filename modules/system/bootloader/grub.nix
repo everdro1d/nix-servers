@@ -12,9 +12,9 @@ in {
       description = "Whether the target system is EFI.";
     };
 
-    device = mkOption {
-      type = types.str;
-      default = if cfg.isEfi then "nodev" else "/dev/sda";
+    devices = mkOption {
+      type = types.nullOr (types.listOf types.singleLineStr);
+      default = null;
       description = "The device where GRUB should be installed. For BIOS, specify the raw disk.";
     };
 
@@ -60,7 +60,7 @@ in {
 
       grub = {
         enable = true;
-        device = cfg.device;
+        devices = if cfg.devices != null then cfg.devices else (if cfg.isEfi then [ "nodev" ] else [ "/dev/sda" ]);
         useOSProber = cfg.useOSProber;
         efiSupport = cfg.isEfi;
         configurationLimit = 30;
