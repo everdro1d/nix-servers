@@ -1,4 +1,4 @@
-{ config, ... }:
+{ ... }:
 {
   dro1dSystems = {
 
