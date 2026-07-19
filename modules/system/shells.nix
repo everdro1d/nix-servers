@@ -33,20 +33,14 @@ in
     programs.bash = mkIf (cfg.defaultShell == "bash") {
       enable = true;
 
-      shellOpts = [
-        "histappend"
-        "checkwinsize"
-        "globstar"
-        "cdspell"
-        "cmdhist"
-      ];
-
       interactiveShellInit = ''
         export HISTCONTROL="${cfg.historyControl}"
         export HISTSIZE=${toString cfg.historySize}
         export HISTFILESIZE=${toString (cfg.historySize * 2)}
 
         bind '"\ee": edit-and-execute-command'
+
+        shopt -s histappend checkwinsize globstar cdspell cmdhist
       '';
     };
 
