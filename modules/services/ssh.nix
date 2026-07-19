@@ -76,20 +76,23 @@ in
     home-manager.users = mapAttrs (username: u: {
       programs.ssh = {
         enable = true;
+        enableDefaultConfig = false;
 
-        # Global settings applied across all connections
-        matchBlocks = {
-          "*" = {
-            identitiesOnly = true;
+        settings."*" = {
+          identitiesOnly = true;
+          ForwardAgent = false;
 
-            extraOptions = {
-              ControlMaster = "auto";
-              ControlPath = "~/.ssh/sockets/%r@%h:%p";
-              ControlPersist = "10m";
+          ServerAliveInterval = 60;
+          ServerAliveCountMax = 3;
 
-              AddKeysToAgent = "yes";
-            };
-          };
+          HashKnownHosts = false;
+          UserKnownHostsFile = "~/.ssh/known_hosts";
+
+          ControlMaster = "auto";
+          ControlPath = "~/.ssh/sockets/%r@%h:%p";
+          ControlPersist = "10m";
+
+          AddKeysToAgent = "yes";
         };
       };
     }) users;
