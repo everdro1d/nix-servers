@@ -5,7 +5,7 @@
   ...
 }
 @inputs:
-  let
+let
   lib = nixpkgs.lib;
   hostsDir = ./hosts;
 
