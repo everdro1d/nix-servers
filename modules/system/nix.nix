@@ -11,10 +11,10 @@ let
 in {
 
   environment = {
-    variables = {
+    variables = { };
+    sessionVariables = {
       FLAKE = flakePath;
     };
-    sessionVariables = { };
     shellAliases = {
       rebuild-flake = "sudo nixos-rebuild switch --flake $FLAKE/#${hostName}";
     };
