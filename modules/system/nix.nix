@@ -14,7 +14,8 @@ in {
     variables = {
       FLAKE = flakePath;
     };
-    sessionVariables = {
+    sessionVariables = { };
+    shellAliases = {
       rebuild-flake = "sudo nixos-rebuild switch --flake $FLAKE/#${hostName}";
     };
   };
