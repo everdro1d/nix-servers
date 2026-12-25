@@ -12,6 +12,4 @@
 
     ./misc.nix
   ];
-
-  options.dro1dSystems.users = {};
 }

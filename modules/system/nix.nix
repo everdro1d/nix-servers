@@ -1,10 +1,11 @@
-{ config, lib, hostName, ... }:
+{ config, lib, ... }:
 let
   inherit (lib) findFirst mapAttrsToList getName;
+  users = config.dro1dSystems.system.users.users;
   adminUser = findFirst
     (u: u.trusted)
     { name = "root"; } # fallback
-    (mapAttrsToList (name: value: value // { name = name; }) config.dro1dSystems.users);
+    (mapAttrsToList (name: value: value // { name = name; }) users);
 
   homeDir = if adminUser.name == "root" then "/root" else "/home/${adminUser.name}";
   flakePath = "${homeDir}/dotfiles";
@@ -16,14 +17,15 @@ in {
       FLAKE = flakePath;
     };
     shellAliases = {
-      rebuild-flake = "sudo nixos-rebuild switch --flake $FLAKE/#${hostName}";
+      rebuild-switch = "sudo nixos-rebuild switch --flake $FLAKE/#${config.networking.hostName}";
+      rebuild-boot = "sudo nixos-rebuild boot --flake $FLAKE/#${config.networking.hostName}";
     };
   };
 
   nix = {
     settings = {
       experimental-features = [ "nix-command" "flakes" ];
-      auto-optimize-store = true;
+      auto-optimise-store = true;
 
       keep-outputs = true;
       keep-derivations = true;

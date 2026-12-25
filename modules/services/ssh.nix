@@ -2,36 +2,36 @@
 let
   inherit (lib) mkIf mkOption types mkEnableOption mapAttrs optionalAttrs;
   cfg = config.dro1dSystems.services.ssh;
-  users = config.dro1dSystems.users.users;
+  users = config.dro1dSystems.system.users.users;
 in
 {
-  options.dro1dSystems.services.ssh = mkOption {
-    type = types.submodule ({ ... }: {
-      options = {
-        enable = mkEnableOption "Enable ssh.";
+  options.dro1dSystems.services.ssh = {
+    enable = mkEnableOption "Enable ssh.";
 
-        allowGlobal = mkOption {
-          type = types.bool;
-          default = false;
-          description = "Open firewall on port 22 for all connections. Either this or Tailscale must be enabled.";
-        };
+    allowGlobal = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Open firewall on port 22 for all connections. Either this or Tailscale must be enabled.";
+    };
 
-        startWhenNeeded = mkOption {
-          type = types.bool;
-          default = true;
-          description = "Only activate the agent when it is called upon.";
-        };
+    startWhenNeeded = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Only activate the agent when it is called upon.";
+    };
 
-        whitelistedInterface = mkOption {
-          type = types.nullOr types.str;
-          default = null;
-          description = "Optionally define an interface to whitelist for connecting.";
-        };
+    whitelistedInterface = mkOption {
+      type = with types; nullOr str;
+      default = null;
+      example = "tailscale0";
+      description = "Optionally define an interface to whitelist for connecting.";
+    };
 
-      };
-    });
-    default = {};
-    description = "Configure ssh.";
+    autoGenerateKey = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Generate an ed25519 ssh key for the user if no such key exists yet.";
+    };
   };
 
   config = mkIf cfg.enable {
@@ -57,7 +57,7 @@ in
         PasswordAuthentication = false;
         KbdInteractiveAuthentication = false;
 
-        PermitRootLogin = "no";
+        PermitRootLogin = if config.dro1dSystems.system.users.root.allowRemoteLogin then "yes" else "no";
         MaxAuthTries = 3;
 
         AllowAgentForwarding = "no";
@@ -73,10 +73,20 @@ in
       "${cfg.whitelistedInterface}".allowedTCPPorts = [ 22 ];
     };
 
-    home-manager.users = mapAttrs (username: u: { lib, ... }: {
-      home.activation.createSshSocketDir = lib.hm.dag.entryAfter ["writeBoundary"] ''
-        run mkdir -p "$HOME/.ssh/sockets"
-      '';
+    home-manager.users = mapAttrs (username: u: { lib, pkgs, ... }: {
+      home.activation = {
+        createSshSocketDir = lib.hm.dag.entryAfter ["writeBoundary"] ''
+          run mkdir -p "$HOME/.ssh/sockets"
+        '';
+
+        generateSshKey = mkIf cfg.autoGenerateKey (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          if [ ! -f "$HOME/.ssh/id_ed25519" ]; then
+            mkdir -p "$HOME/.ssh"
+            chmod 700 "$HOME/.ssh"
+            ${pkgs.openssh}/bin/ssh-keygen -t ed25519 -N "" -C "${username}@${config.networking.hostName}" -f "$HOME/.ssh/id_ed25519"
+          fi
+        '');
+      };
 
       programs.ssh = {
         enable = true;

@@ -1,10 +1,10 @@
 { config, lib, pkgs, ... }:
 let
-  inherit (lib) mkIf types mkOption mkEnableOption optionals;
-  cfg = config.dro1dSystems.shells;
+  inherit (lib) mkIf types mkOption mkEnableOption optionals optionalString;
+  cfg = config.dro1dSystems.system.shells;
 in
 {
-  options.dro1dSystems.shells = {
+  options.dro1dSystems.system.shells = {
     enable = mkEnableOption "Enable default shell configurations.";
 
     defaultShell = mkOption {
@@ -16,7 +16,7 @@ in
     historyControl = mkOption {
       type = types.str;
       default = "ignoreboth";
-      description = "Value for Bash HISTCONTROL variable (e.g., ignorespace, ignoredups, ignoreboth).";
+      description = "Value for HISTCONTROL (and zsh equivalents) variable (e.g., ignorespace, ignoredups, ignoreboth).";
     };
 
     historySize = mkOption {
@@ -42,6 +42,14 @@ in
         bind '"\ee": edit-and-execute-command'
 
         shopt -s histappend checkwinsize globstar cdspell cmdhist
+
+        mkcd() {
+          mkdir -p -- "$1" && cd -- "$1"
+        }
+
+        ${optionalString (config.dro1dSystems.tools.fzf.enable)
+          ''eval "$(fzf --bash)"''
+        }
       '';
     };
 
@@ -66,6 +74,14 @@ in
         autoload -Uz edit-command-line
         zle -N edit-command-line
         bindkey '\ee' edit-command-line
+
+        mkcd() {
+          mkdir -p -- "$1" && cd -- "$1"
+        }
+
+        ${optionalString (config.dro1dSystems.tools.fzf.enable)
+          ''source <(fzf --zsh)''
+        }
       '';
     };
 
@@ -76,13 +92,23 @@ in
         fish_vi_key_bindings
 
         bind \ee edit_command_buffer
+
+        ${optionalString (config.dro1dSystems.tools.fzf.enable)
+          ''fzf --fish | source''
+        }
       '';
+
+      shellFunctions = {
+        mkcd = {
+          body = "mkdir -p -- $argv[1]; and cd -- $argv[1]";
+        };
+      };
     };
 
     environment = {
       sessionVariables = {
         BLOCKSIZE = "human";
-        LESS = "-R --mouse --wheel -F -X";
+        LESS = "-R --mouse -F -X";
       };
 
       shellAliases = {

@@ -1,13 +1,26 @@
-{ ... }:
-{
+{ inputs, config, pkgs, ... }:
+let
+  inherit(inputs.nix-secrets.private) identity;
+  inherit(config.security.nix-secrets) secrets;
+in {
+
   dro1dSystems = {
 
-    users.users.everdro1d = {
-      identity.email = "everdro1d-github@pm.me";
-      trusted = true;
-    };
+    system = {
+      users.users = {
+        ${identity.online.username} = {
+          identity = {
+            name = identity.online.fullName;
+            email = identity.online.email;
+            pubKeys = identity.online.pubKeys;
+          };
+          trusted = true;
+          hashedPasswordFile = secrets."users/${identity.online.username}/password".path;
+        };
+      };
 
-    bootloader.grub.enable = true;
+      bootloader.grub.enable = true;
+    };
 
     # replace these with profiles later (mostly)
     applications = {
@@ -41,6 +54,9 @@
     shells.enable = true;
 
   };
+
+  # --- PKGS ---
+  environment.systemPackages = with pkgs; [ ];
 
   system.stateVersion = "26.05";
 }

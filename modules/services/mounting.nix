@@ -4,36 +4,30 @@ let
   cfg = config.dro1dSystems.services.mounting;
 in
 {
-  options.dro1dSystems.services.mounting = mkOption {
-    type = types.submodule ({ ... }: {
-      options = {
+  options.dro1dSystems.services.mounting = {
+    enable = mkEnableOption "Automate mounting and proper power management for devices.";
 
-        enable = mkEnableOption "Automate mounting and proper power management for devices.";
+    harden = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Enable USB-specific security hardening.";
+    };
 
-        harden = mkOption {
-          type = types.bool;
-          default = false;
-          description = "Enable USB-specific security hardening.";
-        };
+    powerManagement = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Enable aggressive power savings for connected storage.";
+    };
 
-        powerManagement = mkOption {
-          type = types.bool;
-          default = false;
-          description = "Enable aggressive power savings for connected storage.";
-        };
+    mountPath = mkOption {
+      type = types.str;
+      default = "/run/media";
+      description = "The base directory where devices are automatically mounted.";
+    };
 
-        mountPath = mkOption {
-          type = types.str;
-          default = "/run/media";
-          description = "The base directory where devices are automatically mounted.";
-        };
-
-        tui = {
-          enable = mkEnableOption "Enable bashmount - mounting tui.";
-        };
-      };
-    });
-    default = {};
+    tui = {
+      enable = mkEnableOption "Enable bashmount - mounting tui.";
+    };
   };
 
   config = mkIf cfg.enable {
@@ -68,16 +62,21 @@ in
       exfat      # SD cards and LFS
       ntfs3g     # Fix dirty windows drives
       dosfstools # FAT32 (EFI & USBs)
+      cifs-utils # SMB/CIFS Net Shares
     ] ++ optionals (cfg.tui.enable) [ bashmount ];
 
-    services.tlp.settings = mkIf cfg.powerManagement {
-      USB_AUTOSUSPEND = 1;
+    services.tlp = mkIf cfg.powerManagement {
+      # ensure enabled
+      enable = true;
+      settings = {
+        USB_AUTOSUSPEND = 1;
 
-      USB_EXCLUDE_AUDIO = 1; # exclude audio interfaces
-      USB_EXCLUDE_PHONE = 1; # allow phone charging
+        USB_EXCLUDE_AUDIO = 1; # exclude audio interfaces
+        USB_EXCLUDE_PHONE = 1; # allow phone charging
 
-      SATA_LINKPWR_ON_BAT = "MED_POWER_SAVING";
-      SATA_LINKPWR_ON_AC = "MAX_PERFORMANCE";
+        SATA_LINKPWR_ON_BAT = "MED_POWER_SAVING";
+        SATA_LINKPWR_ON_AC = "MAX_PERFORMANCE";
+      };
     };
 
     services.usbguard = mkIf cfg.harden {

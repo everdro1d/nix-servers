@@ -4,14 +4,21 @@ let
   cfg = config.dro1dSystems.services.tailscale;
 in
 {
-  options.dro1dSystems.services.tailscale.enable = mkEnableOption "Tailscale Server Setup";
+  options.dro1dSystems.services.tailscale.enable = mkEnableOption "Tailscale enable & setup";
 
   config = mkIf cfg.enable {
 
     # install globally to utilize taildrop
-    environment.systemPackages = with pkgs; [
-      tailscale
-    ];
+    environment = {
+      systemPackages = with pkgs; [
+        tailscale
+      ];
+
+      shellAliases = {
+        "tsend" = "tailscale file cp";
+        "tget" = "tailscale file get";
+      };
+    };
 
     # see https://wiki.nixos.org/wiki/Tailscale
     services.tailscale = {
@@ -20,8 +27,9 @@ in
     };
 
     networking = {
-      nameservers = [ "100.100.100.100" ];
-      search = [ "axolotl-beardie.ts.net" ];
+      # since override is enabled dont set these statically
+      # nameservers = [ "100.100.100.100" "fd7a:115c:a1e0::53" ];
+      # search = [ "axolotl-beardie.ts.net" ];
 
       firewall = {
         trustedInterfaces = [ config.services.tailscale.interfaceName ];

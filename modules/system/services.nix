@@ -1,16 +1,17 @@
 { config, lib, ... }:
 let
   inherit (lib) types mkOption concatLists mapAttrsToList mapAttrs listToAttrs unique;
-  cfg = config.dro1dSystems.users;
+  cfg = config.dro1dSystems.system.users;
 in
 {
-  options.dro1dSystems.users.services = mkOption {
-    type = types.attrsOf (types.submodule ({ ... }: {
+  options.dro1dSystems.system.users.services = mkOption {
+    type = with types; attrsOf (submodule ({ name, ... }: {
       options = {
 
         description = mkOption {
           type = types.str;
-          default = "";
+          default = name;
+          description = "A description of the user (purpose, etc.).";
         };
 
         group = mkOption {

@@ -2,7 +2,7 @@
 let
   inherit (lib) mkIf mapAttrs mkEnableOption;
   cfg = config.dro1dSystems.tools.tmux;
-  users = config.dro1dSystems.users.users;
+  users = config.dro1dSystems.system.users.users;
 in
 {
   options.dro1dSystems.tools.tmux.enable = mkEnableOption "Enable tmux and tmuxinator.";
@@ -39,7 +39,7 @@ in
         keyMode = "vi";
         mouse = true;
 
-        prefix = "C-s";
+        prefix = "C-a";
 
         plugins = with pkgs.tmuxPlugins; [
           resurrect
@@ -47,6 +47,9 @@ in
         ];
 
         extraConfig = ''
+          # Allow all colors for terminal
+          set -ga terminal-overrides ",*:RGB"
+
           # Enable clipboard mgmt
           set -g set-clipboard on
 
@@ -115,6 +118,8 @@ in
           set -g window-status-activity-style "fg=white,bg=black,none"
           set -g window-status-separator ""
           set -g window-status-style "fg=white,bg=black,none"
+          # define default tab colors (overwritten by format below), and disable the default underscore option tmux +3.8
+          set -g window-status-current-style "fg=white,bg=black,nounderscore"
 
           # Statusline - current window
           set -g window-status-current-format "#[fg=blue,bg=brightblack]#I: #[fg=red,bg=brightblack](✓) #[fg=white,bg=brightblack]#(echo '#{pane_current_path}' | rev | cut -d'/' -f-2 | rev) "

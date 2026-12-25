@@ -1,9 +1,9 @@
 { config, lib, ... }:
 let
   inherit (lib) mkIf types mkOption mkEnableOption;
-  cfg = config.dro1dSystems.bootloader.grub;
+  cfg = config.dro1dSystems.system.bootloader.grub;
 in {
-  options.dro1dSystems.bootloader.grub = {
+  options.dro1dSystems.system.bootloader.grub = {
     enable = mkEnableOption "GRUB bootloader configuration";
 
     isEfi = mkOption {
@@ -13,8 +13,9 @@ in {
     };
 
     devices = mkOption {
-      type = types.nullOr (types.listOf types.singleLineStr);
+      type = with types; nullOr (listOf singleLineStr);
       default = null;
+      example = [ "/dev/sda" ];
       description = "The device where GRUB should be installed. For BIOS, specify the raw disk.";
     };
 
@@ -25,7 +26,7 @@ in {
     };
 
     defaultEntry = mkOption {
-      type = types.either types.int types.str;
+      type = with types; either int str;
       default = "0";
       apply = builtins.toString;
       description = ''

@@ -6,11 +6,13 @@ in
 {
   options.dro1dSystems.packages = {
     htop.enable = mkEnableOption "Enable htop.";
+    jq.enable = mkEnableOption "Enable jq.";
   };
 
   config = {
     environment.systemPackages = builtins.concatLists [
       (optional cfg.htop.enable pkgs.htop)
+      (optional cfg.jq.enable pkgs.jq)
     ];
   };
 }

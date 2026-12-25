@@ -3,6 +3,8 @@
   # --- --- --- ---
 
   inputs = {
+    # --- CORE ---
+
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
     nixos.url = "github:nixos/nixpkgs/nixos-unstable";
 
@@ -11,10 +13,18 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    nix-secrets = {
+      url = "git+file:///etc/nixos/nix-secrets";
+      inputs.nixpkgs.follows = "nixpkgs";
+      flake = true;
+    };
+
+    # --- APPS ---
+
     neovim-dotfiles.url = "github:everdro1d/neovim-dotfiles";
 
   };
 
   # --- --- --- ---
-  outputs = inputs: import ./flake-outputs.nix inputs;
+  outputs = inputs: import ./outputs.nix inputs;
 }
