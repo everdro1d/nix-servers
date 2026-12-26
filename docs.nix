@@ -4,7 +4,7 @@
   inputs,
   self,
   containerModules,
-  repoUrl ? "https://github.com/everdro1d/dotfiles",
+  repoUrl ? "https://github.com/everdro1d/nix-servers",
   branch ? "nix-servers",
   maxDepth ? 2, # 1 = dro1dSystems.<category>.md, 2 = dro1dSystems.<category>/<subcat>.md
 }:
@@ -371,7 +371,7 @@ let
     [output.html]
     git-repository-icon = "fab-github"
     git-repository-url = "${repoUrl}"
-    site-url = "/dotfiles/${branch}/"
+    site-url = "/nix-servers/"
     default-theme = "ayu"
     preferred-dark-theme = "ayu"
     additional-css = ["theme/custom.css"]
