@@ -1,6 +1,7 @@
 # Setup Guide
-Everything needed to setup this server config. Sanitized secrets flake will be pushed
-to another branch in a while.
+Everything needed to setup this server config.
+- Sanitized secrets flake will be pushed to another branch in a while.
+- Client dotfiles: [nixos](https://everdro1d.github.io/dotfiles/)
 
 ## Ensure Exists
 - `/etc/nixos/nix-secrets` (chown by main/admin user and chmod 700 or 770)
