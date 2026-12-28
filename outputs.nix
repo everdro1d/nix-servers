@@ -41,6 +41,7 @@ in {
       modules = [
         { networking.hostName = hostName; }
 
+        (./vmTest.nix)
         (./modules)
         inputs.nix-secrets.nixosModules.default
 
