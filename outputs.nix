@@ -32,29 +32,36 @@ let
     config.allowUnfree = true;
   };
 in {
-  nixosConfigurations = genAttrs hostNames (hostName:
-    let
-      specialArgs = { inherit inputs self; };
-    in lib.nixosSystem {
-      inherit specialArgs;
+nixosConfigurations = let
+    baseConfigs = genAttrs hostNames (hostName:
+      let
+        specialArgs = { inherit inputs self; };
+      in lib.nixosSystem {
+        inherit specialArgs;
 
-      modules = [
-        { networking.hostName = hostName; }
+        modules = [
+          { networking.hostName = hostName; }
 
-        (./vmTest.nix)
-        (./modules)
-        inputs.nix-secrets.nixosModules.default
+          (./modules)
+          inputs.nix-secrets.nixosModules.default
 
-        home-manager.nixosModules.home-manager {
-          # see system/home-manager module for other cfgs
-          home-manager.extraSpecialArgs = specialArgs;
-        }
+          home-manager.nixosModules.home-manager {
+            # see system/home-manager module for other cfgs
+            home-manager.extraSpecialArgs = specialArgs;
+          }
 
-        (hostsDir + "/${hostName}/default.nix")
-        (hostsDir + "/${hostName}/hardware-configuration.nix")
-      ] ++ containerModules;
-    }
-  );
+          (hostsDir + "/${hostName}/default.nix")
+          (hostsDir + "/${hostName}/hardware-configuration.nix")
+        ] ++ containerModules;
+      }
+    );
+
+    # add vms for each host
+    vmConfigs = lib.mapAttrs' (hostName: cfg:
+      lib.nameValuePair "${hostName}-vm" (cfg.extendModules {
+        modules = [ ./vm/vmTest.nix ];
+    }) ) baseConfigs;
+  in baseConfigs // vmConfigs;
 
   devShells = forAllSystems (system:
     import ./shells { pkgs = mkPkgs system; }
