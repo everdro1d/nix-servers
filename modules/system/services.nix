@@ -16,7 +16,14 @@ in
 
         group = mkOption {
           type = types.str;
+          default = name;
           description = "Primary group for the service user. Must not be 'users'.";
+        };
+
+        home = mkOption {
+          type = types.str;
+          default = "/var/lib/${name}";
+          description = "Path to the user's home directory.";
         };
 
       };
@@ -46,8 +53,8 @@ in
       isSystemUser = true;
 
       description = s.description;
-
       group = s.group;
+      home = s.home;
     }) cfg.services;
   };
 }
