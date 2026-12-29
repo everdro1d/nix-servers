@@ -1,10 +1,22 @@
 { config, lib, pkgs, ... }:
 let
-  inherit (lib) mkIf mkEnableOption;
+  inherit (lib) mkIf mkEnableOption mkOption types;
   cfg = config.dro1dSystems.services.tailscale;
 in
 {
-  options.dro1dSystems.services.tailscale.enable = mkEnableOption "Tailscale enable & setup";
+  options.dro1dSystems.services.tailscale = {
+    enable = mkEnableOption "Tailscale enable & setup";
+    extraSetFlags = mkOption {
+      type = with types; listOf str;
+      default = [];
+      description = "Extra set flags to be applied to the tailscale daemon.";
+    };
+    extraUpFlags = mkOption {
+      type = with types; listOf str;
+      default = [];
+      description = "Extra up flags to be applied to the tailscale daemon.";
+    };
+  };
 
   config = mkIf cfg.enable {
 
@@ -24,6 +36,9 @@ in
     services.tailscale = {
       enable = true;
       useRoutingFeatures = "server";
+      extraSetFlags = cfg.extraSetFlags;
+      extraUpFlags = cfg.extraUpFlags;
+      authKeyFile = config.security.nix-secrets.secrets."servers/infra/ts-server-key".path;
     };
 
     networking = {
