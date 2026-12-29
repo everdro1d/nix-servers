@@ -4,6 +4,10 @@ let
   inherit(config.security.nix-secrets) secrets;
 in {
 
+  imports = [
+    ./networking.nix
+  ];
+
   dro1dSystems = {
 
     system = {
@@ -42,7 +46,6 @@ in {
     };
 
     services = {
-      tailscale.enable = true;
       ssh.enable = true;
 
       mounting = {
