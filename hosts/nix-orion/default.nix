@@ -51,7 +51,7 @@ in {
       };
     };
 
-    shells.enable = true;
+    system.shells.enable = true;
 
   };
 
