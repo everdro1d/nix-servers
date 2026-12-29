@@ -15,27 +15,31 @@ in
       enableIPv6      = true;
       nftables.enable = true;
 
-      networkmanager = {
-        enable = true;
+      useNetworkd = true;
+      useDHCP = false; # let networkd manage it
 
-        dispatcherScripts = mkIf cfg.notify.enable [
-          {
-            source = pkgs.writeShellScript "network-notifier" (builtins.readFile (self + /utils/network-notifier));
-            type = "basic";
-          }
-        ];
+      networkmanager.enable = false;
+    };
 
-        # This is usually the network router's DNS
-        # basically:
-        # - set a low priority to default NM interface (higher # == lower prio)
-        # - disable DNSSEC and DoT (allow connections to .lan w/o these)
-        connectionConfig = {
-          "connection.dnssec" = 0;
-          "connection.dns-over-tls" = 0;
-          "ipv4.dns-priority" = 200;
-          "ipv4.dns-search" = "~lan";
-          "ipv6.dns-priority" = 200;
+    systemd.network = {
+      enable = true;
+
+      # router default dns
+      networks."99-ethernet-default" = {
+        matchConfig.Name = "en* eth*";
+
+        networkConfig = {
+          DHCP = "yes";
+          IPv6AcceptRA = true;
+
+          DNSSEC = false;
+          DNSOverTLS = false;
+
+          Domains = [ "~lan" ];
         };
+
+        dhcpV4Config.UseDNS = true;
+        ipv6AcceptRAConfig.UseDNS = true;
       };
     };
 
