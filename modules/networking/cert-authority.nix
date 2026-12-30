@@ -5,7 +5,14 @@ let
 
   inherit (inputs.nix-secrets.private) certs;
   inherit (config.security.nix-secrets) secrets;
-  inherit (config.dro1dSystems.containers) hostNet;
+  inherit (config.dro1dSystems.networking) hostNet;
+  hostNetStr = toString hostNet;
+
+  coreDomains = map (domain: "${domain}.srv") config.dro1dSystems.networking.coreDomains;
+  containerDomains = lib.concatMap (c:
+    [ "${c.networking.serve.domain}.srv" ]
+    ++ map (sub: "${sub}.${c.networking.serve.domain}.srv") (lib.attrNames c.networking.serve.subdomains))
+  (lib.filter (c: !c.networking.internalOnly) (lib.attrValues config.dro1dSystems.containers));
 in
 {
   security.pki.certificateFiles = [ certs.root.path ];
@@ -28,7 +35,7 @@ in
 
   services.step-ca = {
     enable = true;
-    address = "10.${hostNet}.0.1";
+    address = "10.${hostNetStr}.0.1";
     port = 8443;
     intermediatePasswordFile = "/run/step-ca/password";
 
@@ -36,7 +43,7 @@ in
       root = "${certs.root.path}";
       crt = "${certs.intermediate.path}";
       key = intermediateKeyPath;
-      dnsNames = [ "ca.srv" "10.${hostNet}.0.1" ];
+      dnsNames = [ "ca.srv" "10.${hostNetStr}.0.1" ];
 
       metricsAddress = "127.0.0.1:9100";
 
@@ -55,7 +62,8 @@ in
       authority = {
         policy = {
           x509 = {
-            allow.dns = [ "*.srv" ]; # wildcards are per domain (only 1st char)
+            # only explicitly allow defined domains
+            allow.dns = coreDomains ++ containerDomains;
             allowWildcardNames = false;
           };
         };

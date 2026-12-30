@@ -9,11 +9,27 @@ in
       enable = mkEnableOption "Notify on networkmanager events (connect/disconnect).";
     };
 
+    hostNets = mkOption {
+      type = with types; types.attrsOf int;
+      default = {
+        # if this is updated, dont forget to update tailscale's terraform config as well
+        polaris = 233;
+      };
+      description = "Mapping of hostName to its 10.\${hostNet}.x.x Network to use for containers.";
+    };
+
     hostNet = mkOption {
       type = types.int;
-      default = if config.networking.hostName == "polaris" then 233 else 234;
-      description = "10.\${hostNet}.x.x Network to use for containers.";
+      default = cfg.hostNets.${config.networking.hostName};
+      description = "10.\${hostNet}.x.x Network to use for containers on this host.";
     };
+
+    coreDomains = mkOption {
+      type = with types; listOf str;
+      default = [ "cert" "ca" "directory" "dns" ];
+      description = "Restricted domains used for core services.";
+    };
+
   };
 
   config = {
@@ -54,7 +70,7 @@ in
         matchConfig.Name = "lo";
         linkConfig.Unmanaged = "no";
         networkConfig = {
-          DNS = [ "10.${cfg.hostNet}.0.1" ];
+          DNS = [ "10.${toString cfg.hostNet}.0.1" ];
           DNSSEC = false;
           Domains = [ "~srv" ];
           KeepConfiguration = "static";

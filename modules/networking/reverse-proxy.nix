@@ -2,6 +2,7 @@
 let
   inherit (inputs.nix-secrets.private) certs;
   inherit (config.dro1dSystems.networking) hostNet;
+  hostNetStr = toString hostNet;
 
   pagesDir = ../../pages;
 
@@ -36,13 +37,13 @@ let
     '';
   };
 
-  mkRedirect = { secure ? true, domain, status ? "307", disableCache ? true, extraHandles ? "" }: {
+  mkRedirect = { secure ? true, domain, status ? "307", disableCache ? true, extraHandles ? "", preserveURI ? true }: {
     extraConfig = ''
       ${extraHandles}
 
       handle {
         ${lib.optionalString disableCache ''header Cache-Control "no-store, no-cache, must-revalidate"''}
-        redir http${lib.optionalString secure "s"}://${domain}.srv{uri} ${status}
+        redir http${lib.optionalString secure "s"}://${domain}.srv${lib.optionalString preserveURI "{uri}"} ${status}
       }
     '';
   };
@@ -53,8 +54,8 @@ let
       ${extraHandles}
 
       handle {
-        reverse_proxy 10.${hostNet}.${containerID}.1:${port} ${lib.optionalString (upstreamErrors != []) ''{
-          @upstream_error status ${lib.concatStringsSep " " upstreamErrors}
+        reverse_proxy 10.${hostNetStr}.${toString containerID}.2:${toString port} ${lib.optionalString (upstreamErrors != []) ''{
+          @upstream_error status ${lib.concatStringsSep " " (map toString upstreamErrors)}
           handle_response @upstream_error {
             error {rp.status_code}
           }
@@ -64,21 +65,44 @@ let
       ${customErrors}
     '';
   };
+
+  localExternalContainers = lib.filterAttrs (
+    _name: c: c.host == config.networking.hostName && !c.networking.internalOnly
+  ) config.dro1dSystems.containers;
+
+  containerVHosts = lib.concatMapAttrs (_name: c: let
+    baseDomain = c.networking.serve.domain;
+    commonArgs = {
+      containerID = c.networking.id;
+      upstreamErrors = c.networking.serve.upstreamErrors;
+    };
+
+    mainVHost = {
+      "${baseDomain}.srv" = mkInternalProxy (commonArgs // { port = c.networking.serve.port; });
+    };
+
+    subVHosts = lib.mapAttrs' (sub: subPort:
+      lib.nameValuePair "${sub}.${baseDomain}.srv" (mkInternalProxy (commonArgs // { port = subPort; }))
+    ) c.networking.serve.subdomains;
+  in mainVHost // subVHosts) localExternalContainers;
 in
 {
   services.caddy = {
     enable = true;
 
     globalConfig = ''
-      default_bind 10.${hostNet}.0.1
+      default_bind 10.${hostNetStr}.0.1
 
       acme_ca https://ca.srv:8443/acme/acme/directory
       acme_ca_root ${certs.root.path}
+
+      metrics {
+        per_host
       }
     '';
 
 
-    virtualHosts = {
+    virtualHosts = containerVHosts // {
       # root CA onboarding portal
       "http://cert.srv" = mkCorePage {
         dir = "cert";
@@ -99,7 +123,7 @@ in
         extraHandles = ''
           handle /crl* {
             rewrite * /1.0/crl
-            reverse_proxy https://10.${hostNet}.0.1:8443 {
+            reverse_proxy https://10.${hostNetStr}.0.1:8443 {
               transport http {
                 tls_trusted_ca_certs ${certs.root.path}
               }
@@ -131,12 +155,6 @@ in
       #   ${customErrors}
       #   reverse_proxy 10.233.1.2:3000
       # '';
-
-      # example service where forgejo id = 1
-      # "forge.srv" = mkInternalProxy {
-      #   containerID = 1;
-      #   port = 8080;
-      # };
     };
   };
 
