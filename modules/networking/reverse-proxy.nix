@@ -1,17 +1,8 @@
 { inputs, lib, ... }:
 let
-  # replace with nix-secrets reference
-  intermediateKeyPath = "/var/lib/caddy/certs/srv-intermediate-ca.key";
-
   inherit (inputs.nix-secrets.private) certs;
-  security.pki.certificateFiles = [ certs.root.path ];
 
   pagesDir = ../../pages;
-  # cert onboard portal dir
-  systemd.tmpfiles.rules = [
-    "d /srv/cert-portal 0755 caddy caddy -"
-    "C /srv/cert-portal/srv-root-ca.crt 0644 caddy caddy - ${certs.root.path}"
-  ];
 
   sharedAssets = ''
     handle_path /shared/* {
@@ -67,17 +58,8 @@ in
     globalConfig = ''
       default_bind 10.233.0.1
 
-      pki {
-        ca local {
-          name "Polaris Internal .srv CA"
-          root {
-            cert ${certs.root.path}
-          }
-          intermediate {
-            cert ${certs.intermediate.path}
-            key ${intermediateKeyPath}
-          }
-        }
+      acme_ca https://ca.srv:8443/acme/acme/directory
+      acme_ca_root ${certs.root.path}
       }
     '';
 
@@ -87,6 +69,21 @@ in
         root * /srv/cert-portal
         file_server
       '';
+      # ACME CRL & http redirect
+      "http://ca.srv" = mkRedirect {
+        domain = "cert";
+        secure = false;
+        extraHandles = ''
+          handle /crl* {
+            rewrite * /1.0/crl
+            reverse_proxy https://10.233.0.1:8443 {
+              transport http {
+                tls_trusted_ca_certs ${certs.root.path}
+              }
+            }
+          }
+        '';
+      };
 
       # any unmatched http redirects to onboarding portal
       "http://*.srv" = mkRedirect {
