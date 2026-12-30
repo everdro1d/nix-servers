@@ -16,7 +16,7 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical, CA:true, pathlen:1
 keyUsage = critical, digitalSignature, cRLSign, keyCertSign
-nameConstraints = critical, permitted;DNS:.srv
+nameConstraints = critical, permitted;DNS:srv
 EOF
 
 # Generate Root CA Key & Certificate (10 years)
@@ -41,7 +41,7 @@ subjectKeyIdentifier = hash
 authorityKeyIdentifier = keyid:always,issuer
 basicConstraints = critical, CA:true, pathlen:0
 keyUsage = critical, digitalSignature, cRLSign, keyCertSign
-nameConstraints = critical, permitted;DNS:.srv
+nameConstraints = critical, permitted;DNS:srv
 EOF
 
 # Generate Intermediate Key & CSR
