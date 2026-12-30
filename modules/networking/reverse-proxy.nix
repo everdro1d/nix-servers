@@ -85,6 +85,18 @@ in
         '';
       };
 
+      # ACME info page on 443
+      "https://ca.srv" = mkCorePage {
+        dir = "ca";
+        extraHandles = ''
+          handle /stats.json {
+            header Cache-Control "no-store, no-cache, must-revalidate"
+            root * /var/lib/ca-stats
+            file_server
+          }
+        '';
+      };
+
       # any unmatched http redirects to onboarding portal
       "http://*.srv" = mkRedirect {
         domain = "cert";
