@@ -98,6 +98,12 @@ in {
               description = "HTTP status codes to intercept with Caddy's error pages.";
             };
 
+            humanName = mkOption {
+              type = types.str;
+              default = name;
+              description = "A human readable name suitable for display in the directory.";
+            };
+
             serviceDescription = mkOption {
               type = types.str;
               default = name;
