@@ -1,6 +1,7 @@
-{ inputs, lib, ... }:
+{ inputs, config, lib, ... }:
 let
   inherit (inputs.nix-secrets.private) certs;
+  inherit (config.dro1dSystems.networking) hostNet;
 
   pagesDir = ../../pages;
 
@@ -52,7 +53,7 @@ let
       ${extraHandles}
 
       handle {
-        reverse_proxy 10.233.${containerID}.1:${port} ${lib.optionalString (upstreamErrors != []) ''{
+        reverse_proxy 10.${hostNet}.${containerID}.1:${port} ${lib.optionalString (upstreamErrors != []) ''{
           @upstream_error status ${lib.concatStringsSep " " upstreamErrors}
           handle_response @upstream_error {
             error {rp.status_code}
@@ -69,7 +70,7 @@ in
     enable = true;
 
     globalConfig = ''
-      default_bind 10.233.0.1
+      default_bind 10.${hostNet}.0.1
 
       acme_ca https://ca.srv:8443/acme/acme/directory
       acme_ca_root ${certs.root.path}
@@ -98,7 +99,7 @@ in
         extraHandles = ''
           handle /crl* {
             rewrite * /1.0/crl
-            reverse_proxy https://10.233.0.1:8443 {
+            reverse_proxy https://10.${hostNet}.0.1:8443 {
               transport http {
                 tls_trusted_ca_certs ${certs.root.path}
               }
@@ -126,10 +127,10 @@ in
       };
 
       # test endpoint
-      "test.srv".extraConfig = ''
-        ${customErrors}
-        reverse_proxy 10.233.1.2:3000
-      '';
+      # "test.srv".extraConfig = ''
+      #   ${customErrors}
+      #   reverse_proxy 10.233.1.2:3000
+      # '';
 
       # example service where forgejo id = 1
       # "forge.srv" = mkInternalProxy {

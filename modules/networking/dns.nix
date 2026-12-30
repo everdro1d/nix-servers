@@ -1,13 +1,17 @@
-{ ... }:
+{ config, ... }:
+let
+  inherit (config.dro1dSystems.networking) hostNet;
+in
 {
+  # polaris hosts the dns server. hostNet is used as a SSOT for the internal network.
   services.coredns = {
-    enable = true;
+    enable = (config.networking.hostName == "polaris");
     config = ''
       srv:53 {
-        bind 10.233.0.1
+        bind 10.${hostNet}.0.1
         template IN A {
           match .*\.srv\.$
-          answer "{{ .Name }} 60 IN A 10.233.0.1"
+          answer "{{ .Name }} 60 IN A 10.${hostNet}.0.1"
         }
         log
         errors

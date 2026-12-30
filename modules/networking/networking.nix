@@ -1,12 +1,18 @@
 { self, config, lib, pkgs, ... }:
 let
-  inherit (lib) mkIf mkEnableOption;
+  inherit (lib) mkIf mkEnableOption mkOption types;
   cfg = config.dro1dSystems.networking;
 in
 {
   options.dro1dSystems.networking = {
     notify = {
       enable = mkEnableOption "Notify on networkmanager events (connect/disconnect).";
+    };
+
+    hostNet = mkOption {
+      type = types.int;
+      default = if config.networking.hostName == "polaris" then 233 else 234;
+      description = "10.\${hostNet}.x.x Network to use for containers.";
     };
   };
 
@@ -48,7 +54,7 @@ in
         matchConfig.Name = "lo";
         linkConfig.Unmanaged = "no";
         networkConfig = {
-          DNS = [ "10.233.0.1" ];
+          DNS = [ "10.${cfg.hostNet}.0.1" ];
           DNSSEC = false;
           Domains = [ "~srv" ];
           KeepConfiguration = "static";

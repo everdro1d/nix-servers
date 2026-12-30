@@ -5,6 +5,7 @@ let
 
   inherit (inputs.nix-secrets.private) certs;
   inherit (config.security.nix-secrets) secrets;
+  inherit (config.dro1dSystems.containers) hostNet;
 in
 {
   security.pki.certificateFiles = [ certs.root.path ];
@@ -27,7 +28,7 @@ in
 
   services.step-ca = {
     enable = true;
-    address = "10.233.0.1";
+    address = "10.${hostNet}.0.1";
     port = 8443;
     intermediatePasswordFile = "/run/step-ca/password";
 
@@ -35,7 +36,7 @@ in
       root = "${certs.root.path}";
       crt = "${certs.intermediate.path}";
       key = intermediateKeyPath;
-      dnsNames = [ "ca.srv" "10.233.0.1" ];
+      dnsNames = [ "ca.srv" "10.${hostNet}.0.1" ];
 
       metricsAddress = "127.0.0.1:9100";
 
