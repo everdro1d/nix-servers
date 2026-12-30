@@ -25,6 +25,7 @@ in
       enable = true;
 
       # router default dns
+      # disable for anything but .lan to avoid leaks
       networks."99-ethernet-default" = {
         matchConfig.Name = "en* eth*";
 
@@ -40,6 +41,18 @@ in
 
         dhcpV4Config.UseDNS = true;
         ipv6AcceptRAConfig.UseDNS = true;
+      };
+
+      # srv internal dns
+      networks."10-srv-dns" = {
+        matchConfig.Name = "lo";
+        linkConfig.Unmanaged = "no";
+        networkConfig = {
+          DNS = [ "10.233.0.1" ];
+          DNSSEC = false;
+          Domains = [ "~srv" ];
+          KeepConfiguration = "static";
+        };
       };
     };
 
