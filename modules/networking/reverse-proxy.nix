@@ -76,12 +76,21 @@ in
       }
     '';
 
+
     virtualHosts = {
       # root CA onboarding portal
-      "http://cert.srv".extraConfig = ''
-        root * /srv/cert-portal
-        file_server
-      '';
+      "http://cert.srv" = mkCorePage {
+        dir = "cert";
+        extraHandles = ''
+          handle /srv-root-ca.crt {
+            header Content-Type "application/x-x509-ca-cert"
+            header Content-Disposition "attachment; filename=\"srv-root-ca.crt\""
+            root * ${builtins.dirOf certs.root.path}
+            file_server
+          }
+        '';
+      };
+
       # ACME CRL & http redirect
       "http://ca.srv" = mkRedirect {
         domain = "cert";

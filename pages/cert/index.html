@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Polaris: Root CA Onboarding (cert.srv)</title>
+  <link rel="stylesheet" href="../shared/style.css">
+</head>
+<body>
+
+  <main class="container">
+    <header class="banner">
+      <h1>ACTION REQUIRED // POLARIS INTERNAL PKI ONBOARDING</h1>
+    </header>
+
+    <section class="intro">
+        <p>You were redirected here because:</p>
+        <ul>
+            <li>this device does not yet trust the <strong>Polaris Internal .srv Root CA</strong>,</li>
+            <li>or you insecurely requested an unregistered <code>.srv</code> domain.</li>
+        </ul>
+        <p>Install the Root CA certificate below to enable HTTPS and access <code>.srv</code> services.</p>
+    </section>
+
+    <hr class="divider">
+
+    <section class="section">
+      <h2>&gt; STEP 1: DOWNLOAD ROOT CERTIFICATE</h2>
+      <div class="table-wrapper">
+          <table class="data-table file-table">
+          <tbody>
+            <tr>
+              <th>Certificate File</th>
+              <td><a href="./srv-root-ca.crt"><strong>[ DOWNLOAD srv-root-ca.crt ]</strong></a> (X.509 PEM)</td>
+            </tr>
+            <tr>
+              <th>Common Name (CN)</th>
+              <td>Polaris Internal .srv Root CA</td>
+            </tr>
+            <tr>
+              <th>Scope Restriction</th>
+              <td>permitted;DNS:srv (Cannot sign public websites)</td>
+            </tr>
+            <tr>
+              <th>Verify Trust</th>
+              <td><a href="https://ca.srv">https://ca.srv</a> (Page only loads over HTTPS)</td>
+            </tr>
+          </tbody>
+        </table>
+        <br>
+        <details class="file-block" id="integrity">
+            <summary><strong>Integrity Check</strong></summary>
+            <div class="os-content">
+                <p><b>SHA-256</b></p>
+                <pre><code>ef144b15b9807c5c2fa5a3b79fc3b9a33a343957a80e97d68bb647e3a7624b7b</code></pre>
+                <p><strong>OpenSSL SHA-256 Fingerprint</strong></p>
+                <pre><code>5A:9F:E2:A9:89:C1:66:34:8A:CD:E8:20:92:17:1B:FF:E2:A5:62:03:0C:7B:75:E6:EE:1E:B7:1B:DC:CD:D5:8E</code></pre>
+                <p><strong>Inspect Constraints</strong></p>
+                <pre><code>openssl x509 -in srv-root-ca.crt -noout -text | grep -A 3 -E "Subject:|Issuer:|Validity|Basic Constraints|Name Constraints"</code></pre>
+                <p><strong>Expected Constraints</strong></p>
+                <pre><strong>Issuer:</strong> CN=Polaris Internal .srv Root CA, O=Polaris Infrastructure - dro1d Systems</pre>
+                <pre><strong>Basic Constraints:</strong> critical, CA:TRUE, pathlen:1</pre>
+                <pre><strong>Key Usage:</strong> critical, Digital Signature, Certificate Sign, CRL Sign</pre>
+                <pre><strong>Name Constraints:</strong> critical, Permitted: DNS:srv</pre>
+            </div>
+        </details>
+
+      </div>
+    </section>
+
+    <hr class="divider">
+
+    <section class="section" id="install">
+      <h2>&gt; STEP 2: INSTALL BY OPERATING SYSTEM</h2>
+      <p class="jump-bar">
+        <strong>JUMP TO:</strong>
+        <a href="#windows">[Windows]</a>
+        <a href="#ios">[iOS/iPad]</a>
+        <a href="#android">[Android]</a>
+        <a href="#macos">[macOS]</a>
+        <a href="#linux">[Linux/NixOS]</a>
+      </p>
+
+      <details name="os-guide" class="os-block" id="windows">
+        <summary><strong>Windows 10 / 11</strong></summary>
+        <div class="os-content">
+          <ol>
+            <li>Download <code class="inline-code">srv-root-ca.crt</code> and double-click the file.</li>
+            <li>Click <strong>Install Certificate...</strong> &gt; select <strong>Local Machine</strong> &gt; Next.</li>
+            <li>Select <strong>Place all certificates in the following store</strong> &gt; Browse &gt; <strong>Trusted Root Certification Authorities</strong>.</li>
+            <li>Click Next &gt; Finish, then restart your browser.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details name="os-guide" class="os-block" id="ios">
+        <summary><strong>iOS / iPad (Two-Step Apple Requirement)</strong></summary>
+        <div class="os-content">
+          <ol>
+            <li>In <strong>Safari</strong>, tap <code class="inline-code">srv-root-ca.crt</code> and tap <strong>Allow</strong> to download the profile.</li>
+            <li>Open <strong>Settings &gt; General &gt; VPN &amp; Device Management</strong> and install the <em>Polaris Internal .srv Root CA</em> profile.</li>
+            <li>
+                <strong>Critical Step:</strong> Go to <strong>Settings &gt; General &gt; About &gt; Certificate Trust Settings</strong> and toggle <strong>ON</strong>
+                full trust for <em>Polaris Internal .srv Root CA</em>.
+            </li>
+          </ol>
+        </div>
+      </details>
+
+      <details name="os-guide" class="os-block" id="android">
+        <summary><strong>Android</strong></summary>
+        <div class="os-content">
+          <ol>
+              <li>Download <code class="inline-code">srv-root-ca.crt</code> to your device.</li>
+              <li>Open <strong>Settings &gt; Security &amp; Privacy &gt; More security settings &gt; Encryption &amp; credentials</strong>.</li>
+              <li>Tap <strong>Install a certificate &gt; CA certificate</strong> &gt; <em>Install anyway</em> &gt; select <code class="inline-code">srv-root-ca.crt</code>.</li>
+          </ol>
+        </div>
+      </details>
+
+      <details name="os-guide" class="os-block" id="macos">
+        <summary><strong>macOS</strong></summary>
+        <div class="os-content">
+          <ol>
+            <li>Download <code class="inline-code">srv-root-ca.crt</code> and double-click it to open <strong>Keychain Access</strong>.</li>
+            <li>Add it to the <strong>System</strong> keychain.</li>
+            <li>Open the certificate, expand <strong>Trust</strong>, and set <em>When using this certificate</em> to <strong>Always Trust</strong>.</li>
+          </ol>
+          <p><b>Or via Terminal:</b></p>
+
+<pre><code>curl -fsSL http://cert.srv/srv-root-ca.crt -o /tmp/srv-root-ca.crt
+sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain /tmp/srv-root-ca.crt</code></pre>
+
+        </div>
+      </details>
+
+      <details name="os-guide" class="os-block" id="linux">
+        <summary><strong>Linux (Debian / Ubuntu / Arch / Fedora / NixOS)</strong></summary>
+        <div class="os-content">
+          <p><strong>Debian / Ubuntu:</strong></p>
+
+<pre><code>sudo curl -fsSL http://cert.srv/srv-root-ca.crt -o /usr/local/share/ca-certificates/srv-root-ca.crt
+sudo update-ca-certificates</code></pre>
+
+          <p><strong>Arch / Fedora / RHEL:</strong></p>
+
+<pre><code>sudo curl -fsSL http://cert.srv/srv-root-ca.crt -o /etc/ca-certificates/trust-source/anchors/srv-root-ca.crt
+sudo trust extract-compat</code></pre>
+
+            <p><strong>NixOS (Flake):</strong></p>
+
+            <p>Add <code class="inline-code">srv-root-ca.crt</code> to your NixOS configuration:</p>
+
+<pre><code>security.pki.certificateFiles = [ ./certs/srv-root-ca.crt ];
+
+# Required if using Firefox / LibreWolf:
+programs.firefox.policies.Certificates.ImportEnterpriseRoots = true;</code></pre>
+            <p>(Chromium based browsers: also sync <code class="inline-code">~/.pki/nssdb</code> via <code class="inline-code">certutil</code>.)</p>
+
+            <p>Rebuild the system configuration.</p>
+        </div>
+      </details>
+    </section>
+
+    <hr class="divider">
+
+    <footer class="footer">
+        <p>HOST: {{placeholder "system.hostname" | upper}} // <a href="https://ca.srv">SYSTEM STATUS</a> // <a href="https://directory.srv" target="_blank">NETWORK DIRECTORY</a></p>
+      <p>THIS ROOT CERTIFICATE IS CONSTRAINED TO THE .SRV TOP-LEVEL DOMAIN.</p>
+    </footer>
+
+    <script>
+        (function () {
+            // open <details> when targeted by URL hash (jump bar click or direct link)
+            function openTargetDetails() {
+                const hash = window.location.hash.slice(1);
+                if (!hash) return;
+
+                const target = document.getElementById(hash);
+                if (target && target.tagName === 'DETAILS') {
+                    target.open = true;
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+
+            // detect client OS on initial load if no hash is present
+            function autoDetectOS() {
+                if (window.location.hash) {
+                    openTargetDetails();
+                    return;
+                }
+
+                const ua = navigator.userAgent || '';
+                const uaPlatform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+                let osId = null;
+
+                if (/iPad|iPhone|iPod/.test(ua) || (uaPlatform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+                  osId = 'ios';
+                } else if (/Android/i.test(ua)) {
+                  osId = 'android';
+                } else if (/Linux|X11/i.test(uaPlatform) || (/Linux/i.test(ua) && !/Android/i.test(ua))) {
+                  osId = 'linux';
+                } else if (/Mac/i.test(uaPlatform) || /Macintosh|Mac OS X/i.test(ua)) {
+                  osId = 'macos';
+                } else if (/Win/i.test(uaPlatform) || /Windows/i.test(ua)) {
+                  osId = 'windows';
+                }
+
+
+                if (osId) {
+                    const el = document.getElementById(osId);
+                    if (el && el.tagName === 'DETAILS') {
+                        el.open = true;
+                    }
+                }
+            }
+
+            // handle clicking the same jump link again if the user manually closed the dropdown
+            document.querySelectorAll('a[href^="#"]').forEach((link) => {
+                link.addEventListener('click', () => {
+                    const targetId = link.getAttribute('href').slice(1);
+                    const target = document.getElementById(targetId);
+                    if (target && target.tagName === 'DETAILS') {
+                        target.open = true;
+                    }
+                });
+            });
+
+            window.addEventListener('hashchange', openTargetDetails);
+            window.addEventListener('DOMContentLoaded', autoDetectOS);
+        })();
+    </script>
+  </main>
+
+</body>
+</html>
