@@ -1,0 +1,90 @@
+{{- $code := placeholder "http.error.status_code" -}}
+{{- $statusText := placeholder "http.error.status_text" -}}
+{{- $intro := printf "No service is registered at <code>%s</code>, or an unexpected error occurred. If this is unexpected, please contact the system administrator." .Host -}}
+{{- $resolution := "Confirm the target URL is correct." -}}
+
+{{- if eq $code "400" -}}
+  {{- $intro = printf "The request sent to <code>%s</code> was malformed or invalid." .Host -}}
+  {{- $resolution = "Check the URL for typos, clear your browser cache, or try again." -}}
+{{- else if eq $code "401" -}}
+  {{- $intro = printf "Authentication is required to access <code>%s</code>." .Host -}}
+  {{- $resolution = "Verify your credentials and try signing in again." -}}
+{{- else if eq $code "403" -}}
+  {{- $intro = printf "You do not have permission to access <code>%s</code>." .Host -}}
+  {{- $resolution = "Confirm you are on an authorized network/client or contact the administrator." -}}
+{{- else if eq $code "404" -}}
+  {{- $intro = printf "No service or resource is registered at <code>%s</code>. If this is unexpected, please contact the system administrator." .Host -}}
+  {{- $resolution = "Confirm the target URL is correct." -}}
+{{- else if eq $code "413" -}}
+  {{- $intro = printf "The request body sent to <code>%s</code> exceeded the maximum allowed size." .Host -}}
+  {{- $resolution = "Reduce the file or payload size and retry the upload." -}}
+{{- else if eq $code "502" -}}
+  {{- $intro = printf "Failed to connect to <code>%s</code>. The upstream service is likely restarting. <p>Please try again in a few minutes.</p>" .Host -}}
+  {{- $resolution = "Wait a few minutes and refresh. If the error persists, contact the system administrator." -}}
+{{- else if eq $code "503" -}}
+  {{- $intro = printf "<code>%s</code> is temporarily unable to handle requests due to maintenance or load." .Host -}}
+  {{- $resolution = "Try again shortly once the service recovers." -}}
+{{- else if eq $code "504" -}}
+  {{- $intro = printf "The upstream service on <code>%s</code> took too long to respond." .Host -}}
+  {{- $resolution = "Wait a moment and retry. If timeouts continue, report this to the system administrator." -}}
+{{- end -}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Polaris: {{$code}} {{$statusText}}</title>
+    <link rel="stylesheet" href="../shared/style.css">
+    <style>{{ include "/shared/style.css" }}</style>
+</head>
+<body>
+    <main class="container">
+      <header class="banner">
+        <h1>HTTP {{$code}} // {{$statusText | upper}}</h1>
+      </header>
+
+      <section class="intro">
+        <p>{{$intro}}</p>
+        <p>
+          If you have not yet completed device onboarding or need to re-install
+          the network's Root CA, visit <a href="http://cert.srv">http://cert.srv</a>.
+        </p>
+      </section>
+
+      <hr class="divider">
+
+      <section class="section">
+        <h2>&gt; ERROR DETAILS</h2>
+        <div class="table-wrapper">
+          <table class="data-table specs-table">
+            <tbody>
+              <tr>
+                <th>Target Host</th>
+                <td>{{.Host}}</td>
+              </tr>
+              <tr>
+                <th>Status Code</th>
+                <td>{{$code}}</td>
+              </tr>
+              <tr>
+                <th>Status Text</th>
+                <td>{{$statusText}}</td>
+              </tr>
+              <tr>
+                <th>Resolution</th>
+                <td>{{$resolution}}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <hr class="divider">
+
+      <footer class="footer">
+          <p>HOST: {{placeholder "system.hostname" | upper}} <a href="https://ca.srv" target="_blank">SYSTEM STATUS</a> // CONTACT: <a href="mailto:{{ env "CONTACT_EMAIL" }}" target="_blank">{{ env "CONTACT_EMAIL" | upper }}</a></p>
+      </footer>
+    </main>
+
+</body>
+</html>

@@ -4,6 +4,15 @@ let
 
   pagesDir = ../../pages;
 
+  customErrors = ''
+    handle_errors {
+      root * ${pagesDir + "/http"}
+      rewrite * /error.html
+      templates
+      file_server
+    }
+  '';
+
   sharedAssets = ''
     handle_path /shared/* {
       root * ${pagesDir}/shared
@@ -21,6 +30,8 @@ let
         ${lib.optionalString enableTemplates "templates" }
         file_server
       }
+
+      ${customErrors}
     '';
   };
 
@@ -48,6 +59,8 @@ let
           }
         }''}
       }
+
+      ${customErrors}
     '';
   };
 in
@@ -105,8 +118,8 @@ in
 
       # test endpoint
       "test.srv".extraConfig = ''
-        tls internal
-        respond "HTTPS signed by Two-Tier Polaris .srv PKI!" 200
+        ${customErrors}
+        reverse_proxy 10.233.1.2:3000
       '';
 
       # example service where forgejo id = 1
