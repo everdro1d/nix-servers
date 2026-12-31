@@ -1,4 +1,4 @@
-{ inputs, config, lib, ... }:
+{ inputs, config, lib, pkgs, ... }:
 let
   inherit (inputs.nix-secrets.private) certs;
   inherit (config.dro1dSystems.networking) hostNet;
@@ -85,6 +85,23 @@ let
       lib.nameValuePair "${sub}.${baseDomain}.srv" (mkInternalProxy (commonArgs // { port = subPort; }))
     ) c.networking.serve.subdomains;
   in mainVHost // subVHosts) localExternalContainers;
+
+  allExposedContainers = lib.sort
+    (a: b: a.networking.serve.domain < b.networking.serve.domain)
+    (lib.filter (c: !c.networking.internalOnly) (lib.attrValues config.dro1dSystems.containers));
+
+  directoryJson = pkgs.writeText "services.json" (builtins.toJSON ( map (c: {
+    name = c.networking.serve.humanName;
+    domain = "${c.networking.serve.domain}.srv";
+    url = "https://${c.networking.serve.domain}.srv";
+    description = c.networking.serve.serviceDescription;
+    host = c.host;
+    subdomains = map (sub: {
+      name = sub;
+      domain = "${sub}.${c.networking.serve.domain}.srv";
+      url = "https://${sub}.${c.networking.serve.domain}.srv";
+    }) (lib.attrNames c.networking.serve.subdomains);
+  }) allExposedContainers));
 in
 {
   services.caddy = {
@@ -102,9 +119,8 @@ in
     '';
 
 
-    virtualHosts = containerVHosts // {
-      # root CA onboarding portal
-      "http://cert.srv" = mkCorePage {
+    virtualHosts = let
+      certPage = mkCorePage {
         dir = "cert";
         extraHandles = ''
           handle /srv-root-ca.crt {
@@ -115,6 +131,10 @@ in
           }
         '';
       };
+    in containerVHosts // {
+      # root CA onboarding portal
+      "http://cert.srv" = certPage;
+      "https://cert.srv" = certPage;
 
       # ACME CRL & http redirect
       "http://ca.srv" = mkRedirect {
@@ -133,12 +153,26 @@ in
       };
 
       # ACME info page on 443
-      "https://ca.srv" = mkCorePage {
+      "ca.srv" = mkCorePage {
         dir = "ca";
         extraHandles = ''
           handle /stats.json {
+            header Content-Type "application/json"
             header Cache-Control "no-store, no-cache, must-revalidate"
             root * /var/lib/ca-stats
+            file_server
+          }
+        '';
+      };
+
+      "directory.srv" = mkCorePage {
+        dir = "directory";
+        extraHandles = ''
+          handle /services.json {
+            header Content-Type "application/json"
+            header Cache-Control "no-store, no-cache, must-revalidate"
+            root * ${builtins.dirOf directoryJson}
+            rewrite * /${builtins.baseNameOf directoryJson}
             file_server
           }
         '';
