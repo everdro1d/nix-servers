@@ -21,6 +21,7 @@ in
     hostNet = mkOption {
       type = types.int;
       default = cfg.hostNets.${config.networking.hostName};
+      defaultText = "config.dro1dSystems.networking.hostNets.\${config.networking.hostName}";
       description = "10.\${hostNet}.x.x Network to use for containers on this host.";
     };
 
