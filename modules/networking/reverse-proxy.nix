@@ -1,6 +1,7 @@
 { inputs, config, lib, pkgs, ... }:
 let
   inherit (inputs.nix-secrets.private) certs;
+  inherit (config.security.nix-secrets) secrets;
   inherit (config.dro1dSystems.networking) hostNet;
   hostNetStr = toString hostNet;
 
@@ -118,6 +119,7 @@ in
       }
     '';
 
+    environmentFile = secrets."servers/caddy/env".path;
 
     virtualHosts = let
       certPage = mkCorePage {
