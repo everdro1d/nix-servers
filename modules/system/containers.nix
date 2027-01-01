@@ -232,10 +232,11 @@ in {
       externalInterface = mkDefault "eth0"; # TODO: match host WAN interface
     };
 
+    # container config
     containers = mapAttrs (_name: c: let
       idStr = toString c.networking.id;
     in {
-      autoStart = true;
+      autoStart = mkDefault true;
       privateNetwork = true;
       hostAddress = "10.${hostNetStr}.${idStr}.1";
       localAddress = "10.${hostNetStr}.${idStr}.2";
