@@ -1,6 +1,6 @@
 { inputs, config, lib, pkgs, ... }:
 let
-  # replace with nix-secrets reference
+  # TODO: replace with nix-secrets reference when on hardware
   intermediateKeyPath = "/var/lib/step-ca/secrets/srv-intermediate-ca.key";
 
   inherit (inputs.nix-secrets.private) certs;

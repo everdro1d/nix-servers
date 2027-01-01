@@ -119,7 +119,8 @@ in
       }
     '';
 
-    environmentFile = secrets."servers/caddy/env".path;
+    # TODO: re-enable when on hardware
+    # environmentFile = secrets."servers/caddy/env".path;
 
     virtualHosts = let
       certPage = mkCorePage {
