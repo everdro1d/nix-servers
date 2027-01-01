@@ -11,7 +11,6 @@
     ./users.nix
 
     ./services.nix
-    ./containers.nix
 
     ./misc.nix
   ];
