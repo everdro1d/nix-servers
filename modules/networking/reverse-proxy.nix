@@ -195,12 +195,6 @@ in
           }
         '';
       };
-
-      # any unmatched http redirects to onboarding portal
-      "http://*.srv" = mkTempRedirect {
-        domain = "cert";
-        secure = false;
-      };
     };
   };
 
