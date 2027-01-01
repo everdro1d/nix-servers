@@ -176,7 +176,7 @@ in {
     networking.nat = {
       enable = true;
       internalIPs = [ "10.${hostNetStr}.0.0/16" ];
-      externalInterface = "eth0"; # match host WAN interface
+      externalInterface = mkDefault "eth0"; # TODO: match host WAN interface
     };
 
     containers = mapAttrs (_name: c: let
