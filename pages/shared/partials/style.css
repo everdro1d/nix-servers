@@ -430,7 +430,45 @@ a:active {
   background: var(--bg-card);
 }
 
-.subdomain-label {
-  padding-left: 1.25rem;
-  opacity: 0.85;
+/* expandable subdomain groups */
+.service-group .child-row {
+  display: none;
+}
+
+.service-group.is-open .child-row,
+.service-group.filter-open .child-row {
+  display: table-row;
+}
+
+.service-group .child-row td {
+  background-color: var(--bg-subtle);
+}
+
+.subdomain-toggle {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  text-align: left;
+  line-height: 1em;
+}
+
+.subdomain-toggle:hover {
+  text-decoration: underline;
+}
+
+.subdomain-toggle:focus-visible {
+  outline: 1px solid var(--link-color);
+  outline-offset: 2px;
+}
+
+.toggle-arrow {
+  display: inline-block;
+  width: 0.9em;
+  font-size: 1.25em;
 }

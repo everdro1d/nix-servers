@@ -43,10 +43,10 @@
         <table class="data-table services-table">
           <thead>
             <tr>
-              <th>Live</th>
-              <th>Service</th>
-              <th>URL</th>
-              <th>Description</th>
+              <th style="width:  5%;">Live</th>
+              <th style="width: 15%;">Service</th>
+              <th style="width: 30%;">URL</th>
+              <th style="width: 50%;">Description</th>
             </tr>
           </thead>
           <tbody>
@@ -88,13 +88,13 @@
         <table class="data-table services-table" id="all-services-table">
           <thead>
             <tr>
-              <th>Live</th>
-              <th>Service</th>
-              <th>URL</th>
-              <th>Description</th>
+              <th style="width:  5%;">Live</th>
+              <th style="width: 15%;">Service</th>
+              <th style="width: 30%;">URL</th>
+              <th style="width: 50%;">Description</th>
             </tr>
           </thead>
-          <tbody id="all-services-body">
+          <tbody id="services-loading-body">
             <tr>
               <td colspan="4">Loading services...</td>
             </tr>
@@ -103,260 +103,332 @@
       </div>
 
       <script type="text/javascript">
-                  (function () {
-          const TIMEOUT_MS = 3000;
-          const REFRESH_INTERVAL_MS = 30000;
-          const trackedTargets = [];
-          let refreshTimer = null;
+          (function () {
+            const TIMEOUT_MS = 3000;
+            const REFRESH_INTERVAL_MS = 30000;
+            const trackedTargets = [];
+            let refreshTimer = null;
 
-          function createDot(title = "Checking...") {
-            const dot = document.createElement("span");
-            dot.className = "status-dot";
-            dot.title = title;
-            return dot;
-          }
+            function createDot(title = "Checking...") {
+              const dot = document.createElement("span");
+              dot.className = "status-dot";
+              dot.title = title;
+              return dot;
+            }
 
-          async function checkEndpoint(url, dotEl) {
-            if (!dotEl) return;
-            const controller = new AbortController();
-            let timedOut = false;
-            const timer = setTimeout(() => {
-              timedOut = true;
-              controller.abort();
-            }, TIMEOUT_MS);
+            async function checkEndpoint(url, dotEl) {
+              if (!dotEl) return;
+              const controller = new AbortController();
+              let timedOut = false;
+              const timer = setTimeout(() => {
+                timedOut = true;
+                controller.abort();
+              }, TIMEOUT_MS);
 
-            try {
-              await fetch(url, {
-                mode: "no-cors",
-                cache: "no-store",
-                signal: controller.signal
-              });
-              dotEl.classList.remove("offline", "timeout");
-              dotEl.classList.add("online");
-              dotEl.title = "Connected";
-            } catch (err) {
-              dotEl.classList.remove("online", "offline", "timeout");
-              if (timedOut || err.name === "AbortError") {
-                dotEl.classList.add("timeout");
-                dotEl.title = `Timed out (>${TIMEOUT_MS / 1000}s)`;
-              } else {
-                dotEl.classList.add("offline");
-                dotEl.title = "Unreachable / Failed";
+              try {
+                await fetch(url, {
+                  mode: "no-cors",
+                  cache: "no-store",
+                  signal: controller.signal
+                });
+                dotEl.classList.remove("offline", "timeout");
+                dotEl.classList.add("online");
+                dotEl.title = "Connected";
+              } catch (err) {
+                dotEl.classList.remove("online", "offline", "timeout");
+                if (timedOut || err.name === "AbortError") {
+                  dotEl.classList.add("timeout");
+                  dotEl.title = `Timed out (>${TIMEOUT_MS / 1000}s)`;
+                } else {
+                  dotEl.classList.add("offline");
+                  dotEl.title = "Unreachable / Failed";
+                }
+              } finally {
+                clearTimeout(timer);
               }
-            } finally {
-              clearTimeout(timer);
-            }
-          }
-
-          async function refreshAllStatuses() {
-            const statusLabel = document.getElementById("last-checked");
-            const refreshBtn = document.getElementById("refresh-btn");
-
-            if (statusLabel && !statusLabel.dataset.hasChecked) {
-              statusLabel.textContent = "Checking...";
-            }
-            if (refreshBtn) {
-              refreshBtn.disabled = true;
             }
 
-            try {
-              await Promise.all(
-                trackedTargets.map(({ url, dotEl }) => checkEndpoint(url, dotEl))
+            async function refreshAllStatuses() {
+              const statusLabel = document.getElementById("last-checked");
+              const refreshBtn = document.getElementById("refresh-btn");
+
+              if (statusLabel && !statusLabel.dataset.hasChecked) {
+                statusLabel.textContent = "Checking...";
+              }
+              if (refreshBtn) {
+                refreshBtn.disabled = true;
+              }
+
+              try {
+                await Promise.all(
+                  trackedTargets.map(({ url, dotEl }) => checkEndpoint(url, dotEl))
+                );
+
+                if (statusLabel) {
+                  const now = new Date().toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    second: "2-digit"
+                  });
+                  statusLabel.textContent = `Updated ${now}`;
+                  statusLabel.dataset.hasChecked = "true";
+                }
+              } finally {
+                if (refreshBtn) {
+                  refreshBtn.disabled = false;
+                }
+              }
+            }
+
+            function resetAutoRefresh() {
+              if (refreshTimer) clearInterval(refreshTimer);
+              refreshTimer = setInterval(refreshAllStatuses, REFRESH_INTERVAL_MS);
+            }
+
+            function clearServiceBodies(table) {
+              table.querySelectorAll("tbody").forEach((tb) => tb.remove());
+            }
+
+            function showStatusRow(table, message) {
+              clearServiceBodies(table);
+              const tbody = document.createElement("tbody");
+              const tr = document.createElement("tr");
+              const td = document.createElement("td");
+              td.colSpan = 4;
+              td.textContent = message;
+              tr.appendChild(td);
+              tbody.appendChild(tr);
+              table.appendChild(tbody);
+            }
+
+            function applyFilter() {
+              const input = document.getElementById("service-filter");
+              const table = document.getElementById("all-services-table");
+              if (!input || !table) return;
+
+              const query = input.value.trim().toLowerCase();
+              const groups = table.querySelectorAll("tbody.service-group");
+              let visibleCount = 0;
+
+              groups.forEach((group) => {
+                const parentRow = group.querySelector("tr.parent-row");
+                const childRows = group.querySelectorAll("tr.child-row");
+
+                if (!query) {
+                  group.style.display = "";
+                  group.classList.remove("filter-open");
+                  if (parentRow) parentRow.style.display = "";
+                  childRows.forEach((row) => (row.style.display = ""));
+                  visibleCount++;
+                  return;
+                }
+
+                const parentMatches = parentRow && parentRow.dataset.search.includes(query);
+                let anyChildMatches = false;
+
+                childRows.forEach((row) => {
+                  const matches = row.dataset.search.includes(query);
+                  if (matches) anyChildMatches = true;
+                  row.style.display = parentMatches || matches ? "" : "none";
+                });
+
+                if (parentMatches || anyChildMatches) {
+                  group.style.display = "";
+                  if (parentRow) parentRow.style.display = "";
+                  // Auto-expand group when a subdomain matches the filter
+                  group.classList.toggle("filter-open", anyChildMatches);
+                  visibleCount++;
+                } else {
+                  group.style.display = "none";
+                  group.classList.remove("filter-open");
+                }
+              });
+
+              let noMatchBody = document.getElementById("no-filter-matches");
+              if (groups.length > 0 && visibleCount === 0) {
+                if (!noMatchBody) {
+                  noMatchBody = document.createElement("tbody");
+                  noMatchBody.id = "no-filter-matches";
+                  const tr = document.createElement("tr");
+                  const td = document.createElement("td");
+                  td.colSpan = 4;
+                  td.textContent = "No services match your filter.";
+                  tr.appendChild(td);
+                  noMatchBody.appendChild(tr);
+                  table.appendChild(noMatchBody);
+                }
+                noMatchBody.style.display = "";
+              } else if (noMatchBody) {
+                noMatchBody.style.display = "none";
+              }
+            }
+
+            function buildServiceRow({
+              name,
+              host,
+              url,
+              description,
+              isSubdomain = false,
+              hasSubdomains = false,
+              tbody = null
+            }) {
+              const tr = document.createElement("tr");
+              tr.className = isSubdomain ? "child-row" : "parent-row";
+              tr.dataset.search = [name, host, url, description].join(" ").toLowerCase();
+
+              // 1. Live indicator column
+              const liveTd = document.createElement("td");
+              const dot = createDot();
+              liveTd.appendChild(dot);
+              tr.appendChild(liveTd);
+
+              // 2. Service name column
+              const nameTd = document.createElement("td");
+              if (isSubdomain) {
+                nameTd.className = "subdomain-label";
+                nameTd.textContent = "> " + name;
+              } else if (hasSubdomains && tbody) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "subdomain-toggle";
+                btn.setAttribute("aria-expanded", "false");
+
+                const arrow = document.createElement("span");
+                arrow.className = "toggle-arrow";
+                arrow.textContent = "▸";
+
+                btn.appendChild(arrow);
+                btn.appendChild(document.createTextNode(" " + name));
+
+                btn.addEventListener("click", () => {
+                  const isOpen = tbody.classList.toggle("is-open");
+                  btn.setAttribute("aria-expanded", isOpen);
+                  arrow.textContent = isOpen ? "▾" : "▸";
+                });
+
+                nameTd.appendChild(btn);
+              } else {
+                nameTd.textContent = name;
+              }
+              tr.appendChild(nameTd);
+
+              // 3. URL column
+              const urlTd = document.createElement("td");
+              const link = document.createElement("a");
+              link.href = url;
+              link.target = "_blank";
+              link.textContent = url;
+              urlTd.appendChild(link);
+              tr.appendChild(urlTd);
+
+              // 4. Description column
+              const descTd = document.createElement("td");
+              descTd.textContent = description || "";
+              tr.appendChild(descTd);
+
+              trackedTargets.push({ url, dotEl: dot });
+
+              return tr;
+            }
+
+            async function initDirectory() {
+              trackedTargets.length = 0;
+
+              // Register Core Services targets
+              trackedTargets.push(
+                { url: "https://cert.srv", dotEl: document.querySelector("#cert-live .status-dot") },
+                { url: "https://ca.srv", dotEl: document.querySelector("#ca-live .status-dot") }
               );
 
-              if (statusLabel) {
-                const now = new Date().toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  second: "2-digit"
-                });
-                statusLabel.textContent = `Updated ${now}`;
-                statusLabel.dataset.hasChecked = "true";
+              const table = document.getElementById("all-services-table");
+              if (!table) return;
+
+              try {
+                const response = await fetch("/services.json", { cache: "no-store" });
+                if (!response.ok) {
+                  throw new Error(`HTTP ${response.status}`);
+                }
+
+                const services = await response.json();
+                clearServiceBodies(table);
+
+                if (!Array.isArray(services) || services.length === 0) {
+                  showStatusRow(table, "No additional services currently registered.");
+                } else {
+                  services.forEach((svc) => {
+                    const hasSubdomains = Array.isArray(svc.subdomains) && svc.subdomains.length > 0;
+                    const tbody = document.createElement("tbody");
+                    tbody.className = "service-group";
+
+                    tbody.appendChild(
+                      buildServiceRow({
+                        name: svc.name,
+                        host: svc.host,
+                        url: svc.url,
+                        description: svc.description,
+                        hasSubdomains,
+                        tbody
+                      })
+                    );
+
+                    if (hasSubdomains) {
+                      svc.subdomains.forEach((sub) => {
+                        tbody.appendChild(
+                          buildServiceRow({
+                            name: sub.name,
+                            host: svc.host,
+                            url: sub.url,
+                            description: `${svc.name} (${sub.name})`,
+                            isSubdomain: true
+                          })
+                        );
+                      });
+                    }
+
+                    table.appendChild(tbody);
+                  });
+                }
+              } catch (err) {
+                showStatusRow(table, `Failed to load service directory (${err.message}).`);
               }
-            } finally {
+
+              applyFilter();
+              await refreshAllStatuses();
+              resetAutoRefresh();
+            }
+
+            document.addEventListener("DOMContentLoaded", () => {
+              const refreshBtn = document.getElementById("refresh-btn");
               if (refreshBtn) {
-                refreshBtn.disabled = false;
-              }
-            }
-          }
-
-          function resetAutoRefresh() {
-            if (refreshTimer) clearInterval(refreshTimer);
-            refreshTimer = setInterval(refreshAllStatuses, REFRESH_INTERVAL_MS);
-          }
-
-          function applyFilter() {
-            const input = document.getElementById("service-filter");
-            const tbody = document.getElementById("all-services-body");
-            if (!input || !tbody) return;
-
-            const query = input.value.trim().toLowerCase();
-            const serviceRows = tbody.querySelectorAll("tr[data-search]");
-            let visibleCount = 0;
-
-            serviceRows.forEach((tr) => {
-              const matches = !query || tr.dataset.search.includes(query);
-              tr.style.display = matches ? "" : "none";
-              if (matches) visibleCount++;
-            });
-
-            let noMatchRow = document.getElementById("no-filter-matches");
-            if (serviceRows.length > 0 && visibleCount === 0) {
-              if (!noMatchRow) {
-                noMatchRow = document.createElement("tr");
-                noMatchRow.id = "no-filter-matches";
-                const td = document.createElement("td");
-                td.colSpan = 4;
-                td.textContent = "No services match your filter.";
-                noMatchRow.appendChild(td);
-                tbody.appendChild(noMatchRow);
-              }
-              noMatchRow.style.display = "";
-            } else if (noMatchRow) {
-              noMatchRow.style.display = "none";
-            }
-          }
-
-          function buildServiceRow({ name, host, url, description, isSubdomain = false }) {
-            const tr = document.createElement("tr");
-            tr.dataset.search = [name, host, url, description].join(" ").toLowerCase();
-
-            // 1. Live indicator column
-            const liveTd = document.createElement("td");
-            const dot = createDot();
-            liveTd.appendChild(dot);
-            tr.appendChild(liveTd);
-
-            // 2. Service name column
-            const nameTd = document.createElement("td");
-            if (isSubdomain) {
-              nameTd.className = "subdomain-label";
-              nameTd.textContent = "> " + name;
-            } else {
-              nameTd.textContent = name;
-            }
-            tr.appendChild(nameTd);
-
-            // 3. URL column
-            const urlTd = document.createElement("td");
-            const link = document.createElement("a");
-            link.href = url;
-            link.target = "_blank";
-            link.textContent = url;
-            urlTd.appendChild(link);
-            tr.appendChild(urlTd);
-
-            // 4. Description column
-            const descTd = document.createElement("td");
-            descTd.textContent = description || "";
-            tr.appendChild(descTd);
-
-            trackedTargets.push({ url, dotEl: dot });
-
-            return tr;
-          }
-
-          async function initDirectory() {
-            trackedTargets.length = 0;
-
-            // Register Core Services targets
-            trackedTargets.push(
-              // https on cert to avoid mixed targets
-              { url: "https://cert.srv", dotEl: document.querySelector("#cert-live .status-dot") },
-              { url: "https://ca.srv", dotEl: document.querySelector("#ca-live .status-dot") }
-            );
-
-            const tbody = document.getElementById("all-services-body");
-
-            try {
-              const response = await fetch("/services.json", { cache: "no-store" });
-              if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
+                refreshBtn.addEventListener("click", () => {
+                  refreshAllStatuses();
+                  resetAutoRefresh();
+                });
               }
 
-              const services = await response.json();
-              tbody.innerHTML = "";
-
-              if (!Array.isArray(services) || services.length === 0) {
-                const emptyRow = document.createElement("tr");
-                const emptyCell = document.createElement("td");
-                emptyCell.colSpan = 4;
-                emptyCell.textContent = "No additional services currently registered.";
-                emptyRow.appendChild(emptyCell);
-                tbody.appendChild(emptyRow);
-              } else {
-                services.forEach((svc) => {
-                  tbody.appendChild(
-                    buildServiceRow({
-                      name: svc.name,
-                      host: svc.host,
-                      url: svc.url,
-                      description: svc.description
-                    })
-                  );
-
-                  if (Array.isArray(svc.subdomains)) {
-                    svc.subdomains.forEach((sub) => {
-                      tbody.appendChild(
-                        buildServiceRow({
-                          name: sub.name,
-                          host: svc.host,
-                          url: sub.url,
-                          description: `${svc.name} (${sub.name})`,
-                          isSubdomain: true
-                        })
-                      );
-                    });
+              const filterInput = document.getElementById("service-filter");
+              const clearBtn = document.getElementById("clear-filter-btn");
+              if (filterInput) {
+                filterInput.addEventListener("input", applyFilter);
+                filterInput.addEventListener("keydown", (e) => {
+                  if (e.key === "Escape") {
+                    filterInput.value = "";
+                    applyFilter();
                   }
                 });
               }
-            } catch (err) {
-              tbody.innerHTML = "";
-              const errRow = document.createElement("tr");
-              const errCell = document.createElement("td");
-              errCell.colSpan = 4;
-              errCell.textContent = `Failed to load service directory (${err.message}).`;
-              errRow.appendChild(errCell);
-              tbody.appendChild(errRow);
-            }
-
-            applyFilter();
-            await refreshAllStatuses();
-            resetAutoRefresh();
-          }
-
-          document.addEventListener("DOMContentLoaded", () => {
-            const refreshBtn = document.getElementById("refresh-btn");
-            if (refreshBtn) {
-              refreshBtn.addEventListener("click", () => {
-                refreshAllStatuses();
-                resetAutoRefresh();
-              });
-            }
-
-            const filterInput = document.getElementById("service-filter");
-            const clearBtn = document.getElementById("clear-filter-btn");
-            if (filterInput) {
-              filterInput.addEventListener("input", applyFilter);
-              filterInput.addEventListener("keydown", (e) => {
-                if (e.key === "Escape") {
+              if (clearBtn && filterInput) {
+                clearBtn.addEventListener("click", () => {
                   filterInput.value = "";
                   applyFilter();
-                }
-              });
-            }
-            if (clearBtn && filterInput) {
-              clearBtn.addEventListener("click", () => {
-                filterInput.value = "";
-                applyFilter();
-                filterInput.focus();
-              });
-            }
+                  filterInput.focus();
+                });
+              }
 
-            initDirectory();
-          });
-        })();
-      </script>
+              initDirectory();
+            });
+          })();
+        </script>
     </section>
 
     <hr class="divider">
