@@ -1,6 +1,6 @@
 {
   imports = [
-    ./containers.nix
+    ./core.nix
     ./meta.nix
     ./networking.nix
   ];
