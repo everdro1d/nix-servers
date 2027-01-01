@@ -10,6 +10,7 @@ let
   ) config.dro1dSystems.networking.coreDomains;
 
   # Generate "<ip> <domain.srv>" lines for every container and its subdomains
+  # Usually ip is the reverse proxy's ip unless a service has a dedicated host.
   containerHostRecords = lib.concatMap (c: let
     targetNet = toString hostNets.${c.host};
     targetIp = "10.${targetNet}.0.1";
@@ -29,7 +30,6 @@ in
         hosts {
 ${lib.concatStringsSep "\n" (coreHostRecords ++ containerHostRecords)}
           ttl 60
-          fallthrough
         }
 
         log
@@ -37,6 +37,8 @@ ${lib.concatStringsSep "\n" (coreHostRecords ++ containerHostRecords)}
       }
     '';
   };
+
+  # disable fallthrough in hosts as it has nowhere to fallthrough to
 
   # disable template so non-existent queries get ERR_PAGE_NOT_RESOLVED instead of ERR_SSL_PROTOCOL_ERROR
   # - just looks better from the client side of things
