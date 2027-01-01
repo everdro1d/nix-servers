@@ -208,6 +208,12 @@ a:active {
   font-size: 0.95em;
 }
 
+.note-text {
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
 /* footer */
 .footer {
   text-align: center;
