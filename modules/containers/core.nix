@@ -29,8 +29,9 @@ in {
   config.containers = mapAttrs (_name: c: {
     autoStart = mkDefault true;
     privateNetwork = true;
-    config = {
-      system.stateVersion = mkDefault config.system.stateVersion;
-    } // c.containerConfig;
+    config.imports = [
+      { system.stateVersion = mkDefault config.system.stateVersion; }
+      c.containerConfig
+    ];
   }) meta.localContainers;
 }
