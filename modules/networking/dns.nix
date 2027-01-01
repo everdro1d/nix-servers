@@ -34,17 +34,6 @@ ${lib.concatStringsSep "\n" (coreHostRecords ++ containerHostRecords)}
     '';
   };
 
-  # disable fallthrough in hosts as it has nowhere to fallthrough to
-
-  # disable template so non-existent queries get ERR_PAGE_NOT_RESOLVED instead of ERR_SSL_PROTOCOL_ERROR
-  # - just looks better from the client side of things
-  # - alternatively allow wildcard certs and use on_demand tls in caddy as fallback `https://*.srv`
-  # template IN A {
-  #   match .*\.srv\.$
-  #   answer "{{ .Name }} 60 IN A 10.${hostNetStr}.0.1"
-  # }
-
-
   boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
 
   systemd.services.coredns = {

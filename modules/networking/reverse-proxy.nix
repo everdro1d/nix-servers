@@ -201,12 +201,6 @@ in
         domain = "cert";
         secure = false;
       };
-
-      # test endpoint
-      # "test.srv".extraConfig = ''
-      #   ${customErrors}
-      #   reverse_proxy 10.233.1.2:3000
-      # '';
     };
   };
 
