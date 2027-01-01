@@ -52,13 +52,13 @@
             <tr>
               <td id="cert-live"><span class="status-dot" title="Checking..."></span></td>
               <td>Certificate Portal</td>
-              <td><a href="http://cert.srv">http://cert.srv</a></td>
+              <td><a href="http://cert.srv" target="_blank">http://cert.srv</a></td>
               <td>Client Device Onboarding - HTTPS provided as well</td>
             </tr>
             <tr>
               <td id="ca-live"><span class="status-dot" title="Checking..."></span></td>
               <td>CA Status</td>
-              <td><a href="https://ca.srv">https://ca.srv</a></td>
+              <td><a href="https://ca.srv" target="_blank">https://ca.srv</a></td>
               <td>Internal Certificate Authority Information Page</td>
             </tr>
           </tbody>
@@ -239,6 +239,7 @@
             const urlTd = document.createElement("td");
             const link = document.createElement("a");
             link.href = url;
+            link.target = "_blank";
             link.textContent = url;
             urlTd.appendChild(link);
             tr.appendChild(urlTd);
