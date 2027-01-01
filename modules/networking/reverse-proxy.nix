@@ -8,18 +8,17 @@ let
 
   pagesDir = ../../pages;
 
-  customErrors = ''
-    handle_errors {
-      root * ${pagesDir + "/http"}
-      rewrite * /error.html
-      templates
-      file_server
-    }
+  mkSiteRoot = dir: pkgs.runCommand "site-${dir}" { } ''
+    mkdir -p $out
+    ln -s ${pagesDir}/${dir}/* $out/
+    ln -s ${pagesDir}/shared $out/shared
   '';
 
-  sharedAssets = ''
-    handle_path /shared/* {
-      root * ${pagesDir}/shared
+  customErrors = ''
+    handle_errors {
+      root * ${mkSiteRoot "http"}
+      rewrite * /error.html
+      templates
       file_server
     }
   '';
@@ -73,10 +72,13 @@ let
   }: let
     vhostConfig.extraConfig = ''
       ${extraHandles}
-      ${sharedAssets}
+
+      handle /shared/partials/* {
+        error 404
+      }
 
       handle {
-        root * ${pagesDir}/${dir}
+        root * ${mkSiteRoot dir}
         ${lib.optionalString enableTemplates "templates"}
         file_server
       }
