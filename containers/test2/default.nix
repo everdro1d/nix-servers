@@ -11,13 +11,13 @@ in {
         domain = "test2";
         port = 8080;
         serviceDescription = "Lightweight python webserver for testing with subdomain.";
-        subdomains = { sub = 8090; };
+        subdomains = { sub.port = 8090; };
       };
     };
 
     containerConfig = { pkgs, ... }: {
+      # defaults to host system stateVersion but new container uses latest
       system.stateVersion = "27.05";
-      networking.firewall.allowedTCPPorts = [ cfg.networking.serve.port ];
 
       systemd.services.test-web = {
         wantedBy = [ "multi-user.target" ];
@@ -29,7 +29,7 @@ in {
               <!doctype html>
               <title>test2.srv</title>
               <h1>It works!</h1>
-              <p>Served from container ID ${toString cfg.networking.id} over HTTPS.</p>
+              <p>Served on port ${toString cfg.networking.serve.port} from container ID ${toString cfg.networking.id} over HTTPS.</p>
             ''
           } --port ${toString cfg.networking.serve.port}";
         };
@@ -43,11 +43,11 @@ in {
           ExecStart = "${pkgs.darkhttpd}/bin/darkhttpd ${
             pkgs.writeTextDir "index.html" ''
               <!doctype html>
-              <title>test2.srv</title>
+              <title>sub.test2.srv</title>
               <h1>Subdomain works too!</h1>
-              <p>Served from container ID ${toString cfg.networking.id} over HTTPS.</p>
+              <p>Served on port ${toString cfg.networking.serve.subdomains.sub.port} from container ID ${toString cfg.networking.id} over HTTPS.</p>
             ''
-          } --port ${toString cfg.networking.serve.subdomains.sub}";
+          } --port ${toString cfg.networking.serve.subdomains.sub.port}";
         };
       };
     };
