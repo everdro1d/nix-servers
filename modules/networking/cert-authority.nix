@@ -7,12 +7,6 @@ let
   inherit (config.security.nix-secrets) secrets;
   inherit (config.dro1dSystems.networking) hostNet;
   hostNetStr = toString hostNet;
-
-  coreDomains = map (domain: "${domain}.srv") config.dro1dSystems.networking.coreDomains;
-  containerDomains = lib.concatMap (c:
-    [ "${c.networking.serve.domain}.srv" ]
-    ++ map (sub: "${sub}.${c.networking.serve.domain}.srv") (lib.attrNames c.networking.serve.subdomains))
-  (lib.filter (c: !c.networking.internalOnly) (lib.attrValues config.dro1dSystems.containers));
 in
 {
   security.pki.certificateFiles = [ certs.root.path ];
@@ -63,7 +57,10 @@ in
         policy = {
           x509 = {
             # only explicitly allow defined domains
-            allow.dns = coreDomains ++ containerDomains;
+            allow.dns =
+              config.dro1dSystems.networking.collectedCoreDomains # core domains and their www subdomains
+              ++ config.dro1dSystems.containerMeta.allCollectedDomains; # list of all exposed container domains and subdomains (including www)
+
             allowWildcardNames = false;
           };
         };

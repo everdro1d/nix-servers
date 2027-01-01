@@ -33,101 +33,154 @@ with lib; let
     badBase || badSubs
   ) externalContainers;
 
-  # check domains & subdomains assigned to each domain are unique across the network
-  allDomains = concatMap (c:
-    let
-      base = c.networking.serve.domain;
-      subs = map (sub: "${sub}.${base}") (lib.attrNames c.networking.serve.subdomains);
-    in
-    [ base ] ++ subs
-  ) externalContainers;
+  allDomains = concatMap (c: c.networking.serve.collectedDomains) externalContainers;
   hasUniqueDomains = length allDomains == length (unique allDomains);
 
   inherit (config.dro1dSystems.networking) hostNet;
   hostNetStr = toString hostNet;
 in {
-  options.dro1dSystems.containers = mkOption {
-    type = with types; attrsOf (submodule ({ name, config, ... }: {
-      options = {
-        enable = lib.mkEnableOption "${name} container";
+  options.dro1dSystems = {
+    containers = mkOption {
+      type = with types; attrsOf (submodule ({ name, config, ... }: {
+        options = {
+          enable = lib.mkEnableOption "${name} container";
 
-        host = mkOption {
-          type = types.str;
-          example = "polaris";
-          description = "HostName of the server running the container.";
-        };
-
-        networking = {
-          id = mkOption {
-            type = types.int;
-            description = "Container ID used for internal networking.";
+          host = mkOption {
+            type = types.str;
+            example = "polaris";
+            description = "HostName of the server running this container.";
           };
 
-          internalOnly = mkOption {
-            type = types.bool;
-            default = false;
-            description = "Whether the container should be assigned a domain in CoreDNS/Caddy.";
-          };
+          networking = {
+            id = mkOption {
+              type = types.int;
+              description = "Container ID used for internal networking.";
+            };
 
-          serve = {
+            internalOnly = mkOption {
+              type = types.bool;
+              default = false;
+              description = "Whether the container should be assigned a domain in CoreDNS/Caddy.";
+            };
 
-            domain = mkOption ({
-              type = types.str;
-              example = "forgejo";
-              description = "Main domain that the container should register (where it serves content). Ignored if `internalOnly` is true.";
-            } // lib.optionalAttrs config.networking.internalOnly { default = "internal"; });
+            serve = {
 
-            port = mkOption ({
-              type = types.port;
-              description = "The port the main domain points to (usually 80 or 443).";
-            } // lib.optionalAttrs config.networking.internalOnly { default = 80; });
+              domain = mkOption ({
+                type = types.str;
+                example = "forgejo";
+                description = "Main domain that the container should register (where it serves content). Ignored if `internalOnly` is true.";
+              } // lib.optionalAttrs config.networking.internalOnly { default = "internal"; });
 
-            subdomains = mkOption {
-              type = with types; attrsOf (submodule {
-                options = {
-                  port = mkOption {
-                    type = port;
-                    description = "The internal port for this subdomain.";
-                  };
-                };
-              });
-              default = { };
-              example = {
-                api.port = 9100;
-                auth.port = 6100;
+              port = mkOption ({
+                type = types.port;
+                description = "The port the main domain points to (usually 80 or 443).";
+              } // lib.optionalAttrs config.networking.internalOnly { default = 80; });
+
+              enableW3Redirect = mkOption {
+                type = types.bool;
+                default = true;
+                description = "Whether to automatically create a 308 redirect from `www.\${domain}.srv` to `\${domain}.srv`";
               };
-              description = "A set of subdomain configurations the container should register.";
-            };
 
-            upstreamErrors = mkOption {
-              type = with types; listOf int;
-              default = [ ];
-              description = "HTTP status codes to intercept with Caddy's error pages.";
-            };
+              subdomains = mkOption {
+                type = with types; attrsOf (submodule {
+                  options = {
+                    port = mkOption {
+                      type = port;
+                      description = "The internal port for this subdomain.";
+                    };
+                  };
+                });
+                default = { };
+                example = {
+                  api.port = 9100;
+                  auth.port = 6100;
+                };
+                description = "A set of subdomain configurations the container should register.";
+              };
 
-            humanName = mkOption {
-              type = types.str;
-              default = name;
-              description = "A human readable name suitable for display in the directory.";
-            };
+              upstreamErrors = mkOption {
+                type = with types; listOf int;
+                default = [ ];
+                description = "HTTP status codes to intercept with Caddy's error pages.";
+              };
 
-            serviceDescription = mkOption {
-              type = types.str;
-              default = name;
-              description = "Short service description as seen in the directory listing.";
+              humanName = mkOption {
+                type = types.str;
+                default = name;
+                description = "A human readable name suitable for display in the directory.";
+              };
+
+              serviceDescription = mkOption {
+                type = types.str;
+                default = name;
+                description = "Short service description as seen in the directory listing.";
+              };
+
+              # read only
+              collectedDomains = mkOption {
+                type = with types; listOf str;
+                readOnly = true;
+                description = "All FQDNs (main domain, optional www redirect, and subdomains) registered for this container.";
+              };
             };
+          };
+
+          containerConfig = mkOption {
+            type = types.deferredModule;
+            default = { };
+            description = "NixOS configuration module passed to `containers.<name>.config`.";
           };
         };
 
-        containerConfig = mkOption {
-          type = types.deferredModule;
-          default = { };
-          description = "NixOS configuration module passed to `containers.<name>.config`.";
+        # this container's config block for read only stuff
+        config = {
+          networking.serve.collectedDomains = let
+            base = config.networking.serve.domain;
+            # main domain
+            in [ "${base}.srv" ]
+            # www subdomain redirect
+            ++ lib.optional config.networking.serve.enableW3Redirect "www.${base}.srv"
+            # all other subdomains
+            ++ map (sub: "${sub}.${base}.srv") (lib.attrNames config.networking.serve.subdomains);
         };
+
+      }));
+      default = {};
+      description = "Cross-host container definitions";
+    };
+
+    containerMeta = {
+      allCollectedDomains = mkOption {
+        type = with types; listOf str;
+        readOnly = true;
+        description = "All FQDNs (main domain, optional www redirect, and subdomains) registered.";
       };
-    }));
-    default = {};
-    description = "Cross-host container definitions";
+
+      externalContainers = mkOption {
+        type = with types; listOf attrs;
+        readOnly = true;
+        description = "Attr set of all external facing containers.";
+      };
+
+      localExternalContainers = mkOption {
+        type = with types; listOf attrs;
+        readOnly = true;
+        description = "All external facing containers hosted on this machine.";
+      };
+
+      sortedExternalContainers = mkOption {
+        type = with types; listOf attrs;
+        readOnly = true;
+        description = "All external facing containers sorted alphabetically by domain.";
+      };
+
+      collectedDirectoryInfo = mkOption {
+        type = with types; listOf attrs;
+        readOnly = true;
+        description = "Service directory metadata for all external containers, sorted alphabetically.";
+      };
+    };
   };
 
   config = {
@@ -193,5 +246,29 @@ in {
         ] ++ mapAttrsToList (_: subdomain: subdomain.port) c.networking.serve.subdomains;
       } // c.containerConfig;
     }) localContainers;
+
+    # SSOT collections
+    dro1dSystems.containerMeta = {
+      inherit externalContainers;
+
+      localExternalContainers = filter (c: c.host == config.networking.hostName) externalContainers;
+
+      sortedExternalContainers = sort (a: b: a.networking.serve.domain < b.networking.serve.domain) externalContainers;
+
+      allCollectedDomains = allDomains;
+
+      collectedDirectoryInfo = map (c: {
+        name = c.networking.serve.humanName;
+        domain = "${c.networking.serve.domain}.srv";
+        url = "https://${c.networking.serve.domain}.srv";
+        description = c.networking.serve.serviceDescription;
+        host = c.host;
+        subdomains = map (sub: {
+          name = sub;
+          domain = "${sub}.${c.networking.serve.domain}.srv";
+          url = "https://${sub}.${c.networking.serve.domain}.srv";
+        }) (lib.attrNames c.networking.serve.subdomains);
+      }) config.dro1dSystems.containerMeta.sortedExternalContainers;
+    };
   };
 }

@@ -2,7 +2,8 @@
 let
   inherit (inputs.nix-secrets.private) certs;
   inherit (config.security.nix-secrets) secrets;
-  inherit (config.dro1dSystems.networking) hostNet;
+  inherit (config.dro1dSystems.networking) hostNet hostNets;
+  inherit (config.dro1dSystems.containerMeta) localExternalContainers sortedExternalContainers;
   hostNetStr = toString hostNet;
 
   pagesDir = ../../pages;
@@ -23,22 +24,17 @@ let
     }
   '';
 
-  mkCorePage = { dir, enableTemplates ? true, extraHandles ? "" }: {
+  mkPermRedirect = { secure ? true, targetDomain, status ? "308", extraHandles ? "" }: {
     extraConfig = ''
       ${extraHandles}
-      ${sharedAssets}
 
       handle {
-        root * ${pagesDir}/${dir}
-        ${lib.optionalString enableTemplates "templates" }
-        file_server
+        redir http${lib.optionalString secure "s"}://${targetDomain}.srv{uri} ${status}
       }
-
-      ${customErrors}
     '';
   };
 
-  mkRedirect = { secure ? true, domain, status ? "307", disableCache ? true, extraHandles ? "", preserveURI ? true }: {
+  mkTempRedirect = { secure ? true, domain, status ? "307", disableCache ? true, extraHandles ? "", preserveURI ? true }: {
     extraConfig = ''
       ${extraHandles}
 
@@ -67,11 +63,79 @@ let
     '';
   };
 
-  localExternalContainers = lib.filterAttrs (
-    _name: c: c.host == config.networking.hostName && !c.networking.internalOnly
-  ) config.dro1dSystems.containers;
+  mkCorePage = {
+    domain,
+    dir ? domain,
+    hosts ? [ "${domain}.srv" ],
+    enableW3Redirect ? true,
+    enableTemplates ? true,
+    extraHandles ? ""
+  }: let
+    vhostConfig.extraConfig = ''
+      ${extraHandles}
+      ${sharedAssets}
 
-  containerVHosts = lib.concatMapAttrs (_name: c: let
+      handle {
+        root * ${pagesDir}/${dir}
+        ${lib.optionalString enableTemplates "templates"}
+        file_server
+      }
+
+      ${customErrors}
+    '';
+
+    mainVHosts = lib.genAttrs hosts (_: vhostConfig);
+    w3VHost = lib.optionalAttrs enableW3Redirect {
+      "www.${domain}.srv" = mkPermRedirect { targetDomain = domain; };
+    };
+  in mainVHosts // w3VHost;
+
+  corePages = {
+    # onboarding page
+    cert = {
+      # offer https as well for clients that already trust the root CA
+      hosts = [ "http://cert.srv" "https://cert.srv" ];
+      extraHandles = ''
+        handle /srv-root-ca.crt {
+          header Content-Type "application/x-x509-ca-cert"
+          header Content-Disposition "attachment; filename=\"srv-root-ca.crt\""
+          root * ${builtins.dirOf certs.root.path}
+          file_server
+        }
+      '';
+    };
+
+    # certificate authority overview page
+    ca = {
+      extraHandles = ''
+        handle /stats.json {
+          header Content-Type "application/json"
+          header Cache-Control "no-store, no-cache, must-revalidate"
+          root * /var/lib/ca-stats
+          file_server
+        }
+      '';
+    };
+
+    # network directory page
+    directory = {
+      extraHandles = ''
+        handle /services.json {
+          header Content-Type "application/json"
+          header Cache-Control "no-store, no-cache, must-revalidate"
+          root * ${builtins.dirOf directoryJson}
+          rewrite * /${builtins.baseNameOf directoryJson}
+          file_server
+        }
+      '';
+    };
+  };
+
+  corePageVHosts = lib.concatMapAttrs (name: args:
+    mkCorePage ({ domain = name; } // args)
+  ) corePages;
+
+  containerVHosts = lib.foldl' (acc: c: let
     baseDomain = c.networking.serve.domain;
     commonArgs = {
       containerID = c.networking.id;
@@ -82,29 +146,21 @@ let
       "${baseDomain}.srv" = mkInternalProxy (commonArgs // { port = c.networking.serve.port; });
     };
 
+    w3VHost = lib.optionalAttrs c.networking.serve.enableW3Redirect {
+      "www.${baseDomain}.srv" = mkPermRedirect { targetDomain = baseDomain; };
+    };
+
     subVHosts = lib.mapAttrs' (sub: subCfg:
       lib.nameValuePair "${sub}.${baseDomain}.srv" (mkInternalProxy (commonArgs // { port = subCfg.port; }))
     ) c.networking.serve.subdomains;
-  in mainVHost // subVHosts) localExternalContainers;
+  in acc // mainVHost // w3VHost // subVHosts) { } localExternalContainers;
 
-  allExposedContainers = lib.sort
-    (a: b: a.networking.serve.domain < b.networking.serve.domain)
-    (lib.filter (c: !c.networking.internalOnly) (lib.attrValues config.dro1dSystems.containers));
-
-  directoryJson = pkgs.writeText "services.json" (builtins.toJSON ( map (c: {
-    name = c.networking.serve.humanName;
-    domain = "${c.networking.serve.domain}.srv";
-    url = "https://${c.networking.serve.domain}.srv";
-    description = c.networking.serve.serviceDescription;
-    host = c.host;
-    subdomains = map (sub: {
-      name = sub;
-      domain = "${sub}.${c.networking.serve.domain}.srv";
-      url = "https://${sub}.${c.networking.serve.domain}.srv";
-    }) (lib.attrNames c.networking.serve.subdomains);
-  }) allExposedContainers));
+  directoryJson = pkgs.writeText "services.json" (builtins.toJSON config.dro1dSystems.containerMeta.collectedDirectoryInfo );
 in
 {
+  # set SSOT for restricted domains
+  dro1dSystems.networking.coreDomains = lib.attrNames corePages;
+
   services.caddy = {
     enable = true;
 
@@ -122,25 +178,10 @@ in
     # TODO: re-enable when on hardware
     # environmentFile = secrets."servers/caddy/env".path;
 
-    virtualHosts = let
-      certPage = mkCorePage {
-        dir = "cert";
-        extraHandles = ''
-          handle /srv-root-ca.crt {
-            header Content-Type "application/x-x509-ca-cert"
-            header Content-Disposition "attachment; filename=\"srv-root-ca.crt\""
-            root * ${builtins.dirOf certs.root.path}
-            file_server
-          }
-        '';
-      };
-    in containerVHosts // {
-      # root CA onboarding portal
-      "http://cert.srv" = certPage;
-      "https://cert.srv" = certPage;
+    virtualHosts = containerVHosts // corePageVHosts // {
 
-      # ACME CRL & http redirect
-      "http://ca.srv" = mkRedirect {
+      # handle insecure ACME CRL and then redirect http
+      "http://ca.srv" = mkTempRedirect {
         domain = "cert";
         secure = false;
         extraHandles = ''
@@ -155,34 +196,8 @@ in
         '';
       };
 
-      # ACME info page on 443
-      "ca.srv" = mkCorePage {
-        dir = "ca";
-        extraHandles = ''
-          handle /stats.json {
-            header Content-Type "application/json"
-            header Cache-Control "no-store, no-cache, must-revalidate"
-            root * /var/lib/ca-stats
-            file_server
-          }
-        '';
-      };
-
-      "directory.srv" = mkCorePage {
-        dir = "directory";
-        extraHandles = ''
-          handle /services.json {
-            header Content-Type "application/json"
-            header Cache-Control "no-store, no-cache, must-revalidate"
-            root * ${builtins.dirOf directoryJson}
-            rewrite * /${builtins.baseNameOf directoryJson}
-            file_server
-          }
-        '';
-      };
-
       # any unmatched http redirects to onboarding portal
-      "http://*.srv" = mkRedirect {
+      "http://*.srv" = mkTempRedirect {
         domain = "cert";
         secure = false;
       };

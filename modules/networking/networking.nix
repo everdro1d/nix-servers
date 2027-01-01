@@ -26,15 +26,26 @@ in
       description = "10.\${hostNet}.x.x Network to use for containers on this host.";
     };
 
+    # read only SSOT stuff
+
     coreDomains = mkOption {
       type = with types; listOf str;
-      default = [ "cert" "ca" "directory" "dns" ];
+      readOnly = true;
       description = "Restricted domains used for core services.";
     };
 
+    collectedCoreDomains = mkOption {
+      type = with types; listOf str;
+      readOnly = true;
+      description = "FQDNs of all restricted domains used for core services (incl. www subdomains).";
+    };
   };
 
   config = {
+
+    # SSOT. coreDomains defined in reverse-proxy.nix based on corePages' attrNames
+    dro1dSystems.networking.collectedCoreDomains = lib.concatMap (domain: [ "${domain}.srv" "www.${domain}.srv" ]) config.dro1dSystems.networking.coreDomains;
+
     networking = {
       enableIPv6      = true;
       nftables.enable = true;

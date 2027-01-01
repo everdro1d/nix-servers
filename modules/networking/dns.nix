@@ -3,21 +3,17 @@ let
   inherit (config.dro1dSystems.networking) hostNets;
   hostNetPolaris = toString hostNets.polaris;
 
-  externalContainers = lib.filter (c: !c.networking.internalOnly) (lib.attrValues config.dro1dSystems.containers);
-
+  # includes both main domains and www subdomains
   coreHostRecords = map (domain:
-    "        10.${toString hostNets.polaris}.0.1 ${domain}.srv"
-  ) config.dro1dSystems.networking.coreDomains;
+    "        10.${toString hostNets.polaris}.0.1 ${domain}"
+  ) (config.dro1dSystems.networking.collectedCoreDomains);
 
-  # Generate "<ip> <domain.srv>" lines for every container and its subdomains
+  # Generate "<ip> <domain.srv>" lines for every external container and its subdomains
   # Usually ip is the reverse proxy's ip unless a service has a dedicated host.
   containerHostRecords = lib.concatMap (c: let
     targetNet = toString hostNets.${c.host};
     targetIp = "10.${targetNet}.0.1";
-    domains =
-      [ "${c.networking.serve.domain}.srv" ]
-      ++ map (sub: "${sub}.${c.networking.serve.domain}.srv") (lib.attrNames c.networking.serve.subdomains);
-  in map (d: "        ${targetIp} ${d}") domains) externalContainers;
+  in map (d: "        ${targetIp} ${d}") c.networking.serve.collectedDomains) config.dro1dSystems.containerMeta.externalContainers;
 in
 {
   # polaris hosts the dns server. hostNet is used as a SSOT for the internal network.
