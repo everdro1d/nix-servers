@@ -6,7 +6,10 @@ in
   dro1dSystems = {
     # define the internal 10.X... network polaris should offer
     # if this is updated, dont forget to update tailscale's terraform config as well
-    networking.hostNets.polaris = 233;
+    networking = {
+      hostNets.polaris = 233;
+      wanInterface = "eth0"; #TODO: update for hardware
+    };
 
     services.tailscale = {
       enable = true;
