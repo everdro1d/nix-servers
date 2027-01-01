@@ -5,6 +5,32 @@ with lib; let
   allContainers = attrValues cfg;
   externalContainers = filter (c: !c.networking.internalOnly) allContainers;
   localContainers = filterAttrs (_name: c: c.host == config.networking.hostName) cfg;
+  restrictedLocalContainers = filter
+    (c: c.networking.outboundAccess != "unrestricted")
+    (attrValues localContainers);
+
+  mkOutboundRule = c:
+    let
+      cIp = "10.${hostNetStr}.${toString c.networking.id}.2";
+      mode = c.networking.outboundAccess;
+    in
+    if mode == "none" then ''
+      ip saddr ${cIp} drop
+    ''
+    else if mode == "internal" then ''
+      ip saddr ${cIp} ip daddr != 10.${hostNetStr}.0.0/16 drop
+    ''
+    else if mode == "lan" then ''
+      ip saddr ${cIp} oifname "tailscale0" drop
+      ip saddr ${cIp} ip daddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } accept
+      ip saddr ${cIp} drop
+    ''
+    else if mode == "tailscale" then ''
+      ip saddr ${cIp} ip daddr 10.${hostNetStr}.0.0/16 accept
+      ip saddr ${cIp} oifname "tailscale0" accept
+      ip saddr ${cIp} drop
+    ''
+    else "";
 
   forbiddenDomains = config.dro1dSystems.networking.coreDomains;
 
@@ -61,6 +87,19 @@ in {
               type = types.bool;
               default = false;
               description = "Whether the container should be assigned a domain in CoreDNS/Caddy.";
+            };
+
+            outboundAccess = mkOption {
+              type = types.enum [ "none" "internal" "lan" "tailscale" "unrestricted" ];
+              # this should be lowest necessary access. dont define default so we dont forget to define it.
+              description = ''
+                Controls outbound network access initiated by the container:
+                - `none`:         Blocks all new outbound connections (still replies to inbound requests from Caddy/host).
+                - `internal`:     Allows connections only to the same host's 10.''${hostNet}.0.0/16 container network.
+                - `lan`:          Allows same-host 10.''${hostNet}.0.0/16 plus LAN subnets (blocks public internet and Tailscale).
+                - `tailscale`:    Allows same-host 10.''${hostNet}.0.0/16 plus Tailscale CGNAT IPs (100.64.0.0/10) and tailscale0 (careful of exit nodes).
+                - `unrestricted`: Full outbound access including WAN/internet.
+              '';
             };
 
             serve = {
@@ -243,10 +282,27 @@ in {
     # essentially, this lets containers connect to the public internet using the
     # server's IP as the 10.x.x.x range of IPs gets blocked at the router
     # specifying the external interface locks where it can exit from (kinda)
-    networking.nat = {
-      enable = true;
-      internalIPs = [ "10.${hostNetStr}.0.0/16" ];
-      externalInterface = config.dro1dSystems.networking.wanInterface;
+    networking = {
+      nat = {
+        enable = true;
+        internalIPs = [ "10.${hostNetStr}.0.0/16" ];
+        externalInterface = config.dro1dSystems.networking.wanInterface;
+      };
+
+      # this follows the rules defined in mkOutboundRule while always allowing
+      # inbound connections
+      nftables.tables."container-outbound-access" = mkIf (restrictedLocalContainers != [ ]) {
+        family = "inet";
+        content = ''
+          chain forward {
+            type filter hook forward priority filter - 10; policy accept;
+
+            ct state established,related accept
+
+            ${concatMapStringsSep "\n" mkOutboundRule restrictedLocalContainers}
+          }
+        '';
+      };
     };
 
     # container config
