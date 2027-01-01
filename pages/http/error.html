@@ -1,31 +1,31 @@
 {{- $code := placeholder "http.error.status_code" -}}
 {{- $statusText := placeholder "http.error.status_text" -}}
-{{- $intro := printf "No service is registered at <code>%s</code>, or an unexpected error occurred. If this is unexpected, please contact the system administrator." .Host -}}
+{{- $intro := printf "No service is registered at <code>%s%s</code>, or an unexpected error occurred. If this is unexpected, please contact the system administrator." (html .Host) (html .OriginalReq.URL.Path) -}}
 {{- $resolution := "Confirm the target URL is correct." -}}
 
 {{- if eq $code "400" -}}
-  {{- $intro = printf "The request sent to <code>%s</code> was malformed or invalid." .Host -}}
+  {{- $intro = printf "The request sent to <code>%s%s</code> was malformed or invalid." (html .Host) (html .OriginalReq.URL.Path) -}}
   {{- $resolution = "Check the URL for typos, clear your browser cache, or try again." -}}
 {{- else if eq $code "401" -}}
-  {{- $intro = printf "Authentication is required to access <code>%s</code>." .Host -}}
+  {{- $intro = printf "Authentication is required to access <code>%s%s</code>." (html .Host) (html .OriginalReq.URL.Path) -}}
   {{- $resolution = "Verify your credentials and try signing in again." -}}
 {{- else if eq $code "403" -}}
-  {{- $intro = printf "You do not have permission to access <code>%s</code>." .Host -}}
+  {{- $intro = printf "You do not have permission to access <code>%s%s</code>." (html .Host) (html .OriginalReq.URL.Path) -}}
   {{- $resolution = "Confirm you are on an authorized network/client or contact the administrator." -}}
 {{- else if eq $code "404" -}}
-  {{- $intro = printf "No service or resource is registered at <code>%s</code>. If this is unexpected, please contact the system administrator." .Host -}}
+  {{- $intro = printf "No service or resource is registered at <code>%s%s</code>. If this is unexpected, please contact the system administrator." (html .Host) (html .OriginalReq.URL.Path) -}}
   {{- $resolution = "Confirm the target URL is correct." -}}
 {{- else if eq $code "413" -}}
-  {{- $intro = printf "The request body sent to <code>%s</code> exceeded the maximum allowed size." .Host -}}
+  {{- $intro = printf "The request body sent to <code>%s%s</code> exceeded the maximum allowed size." (html .Host) (html .OriginalReq.URL.Path) -}}
   {{- $resolution = "Reduce the file or payload size and retry the upload." -}}
 {{- else if eq $code "502" -}}
-  {{- $intro = printf "Failed to connect to <code>%s</code>. The upstream service is likely restarting. <p>Please try again in a few minutes.</p>" .Host -}}
+  {{- $intro = printf "Failed to connect to <code>%s%s</code>. The upstream service is likely restarting. <p>Please try again in a few minutes.</p>" (html .Host) (html .OriginalReq.URL.Path) -}}
   {{- $resolution = "Wait a few minutes and refresh. If the error persists, contact the system administrator." -}}
 {{- else if eq $code "503" -}}
-  {{- $intro = printf "<code>%s</code> is temporarily unable to handle requests due to maintenance or load." .Host -}}
+  {{- $intro = printf "<code>%s%s</code> is temporarily unable to handle requests due to maintenance or load." (html .Host) (html .OriginalReq.URL.Path) -}}
   {{- $resolution = "Try again shortly once the service recovers." -}}
 {{- else if eq $code "504" -}}
-  {{- $intro = printf "The upstream service on <code>%s</code> took too long to respond." .Host -}}
+  {{- $intro = printf "The upstream service on <code>%s%s</code> took too long to respond." (html .Host) (html .OriginalReq.URL.Path) -}}
   {{- $resolution = "Wait a moment and retry. If timeouts continue, report this to the system administrator." -}}
 {{- end -}}
 <!DOCTYPE html>
@@ -60,8 +60,8 @@
           <table class="data-table specs-table">
             <tbody>
               <tr>
-                <th>Target Host</th>
-                <td>{{.Host}}</td>
+                <th>Target</th>
+                <td>{{printf "%s%s" (html (html .Host)) (html .OriginalReq.URL.Path)}}</td>
               </tr>
               <tr>
                 <th>Status Code</th>
