@@ -11,9 +11,10 @@ in
 
     hostNets = mkOption {
       type = with types; types.attrsOf int;
-      default = {
-        # if this is updated, dont forget to update tailscale's terraform config as well
+      default = { };
+      example = {
         polaris = 233;
+        pleiades = 234;
       };
       description = "Mapping of hostName to its 10.\${hostNet}.x.x Network to use for containers.";
     };

@@ -1,7 +1,7 @@
 { config, lib, ... }:
 let
-  inherit (config.dro1dSystems.networking) hostNet hostNets;
-  hostNetStr = toString hostNet;
+  inherit (config.dro1dSystems.networking) hostNets;
+  hostNetPolaris = toString hostNets.polaris;
 
   externalContainers = lib.filter (c: !c.networking.internalOnly) (lib.attrValues config.dro1dSystems.containers);
 
@@ -25,7 +25,7 @@ in
     enable = (config.networking.hostName == "polaris");
     config = ''
       srv:53 {
-        bind 10.${hostNetStr}.0.1
+        bind 10.${hostNetPolaris}.0.1
 
         hosts {
 ${lib.concatStringsSep "\n" (coreHostRecords ++ containerHostRecords)}
