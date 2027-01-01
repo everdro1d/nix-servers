@@ -1,6 +1,6 @@
-{ self, config, lib, pkgs, ... }:
+{ config, lib, ... }:
 let
-  inherit (lib) mkIf mkEnableOption mkOption types;
+  inherit (lib) mkEnableOption mkOption types;
   cfg = config.dro1dSystems.networking;
 in
 {

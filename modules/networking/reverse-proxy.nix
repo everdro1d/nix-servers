@@ -2,8 +2,8 @@
 let
   inherit (inputs.nix-secrets.private) certs;
   inherit (config.security.nix-secrets) secrets;
-  inherit (config.dro1dSystems.networking) hostNet hostNets;
-  inherit (config.dro1dSystems.containerMeta) localExternalContainers sortedExternalContainers;
+  inherit (config.dro1dSystems.networking) hostNet;
+  inherit (config.dro1dSystems.containerMeta) localExternalContainers;
   hostNetStr = toString hostNet;
 
   pagesDir = ../../pages;
