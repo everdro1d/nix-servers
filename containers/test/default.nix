@@ -7,6 +7,7 @@ in {
     host = "polaris";
     networking = {
       id = 99;
+      outboundAccess = "none";
       serve = {
         domain = "test";
         port = 8080;
