@@ -83,13 +83,20 @@ in {
             } // lib.optionalAttrs config.networking.internalOnly { default = 80; });
 
             subdomains = mkOption {
-              type = with types; attrsOf port;
+              type = with types; attrsOf (submodule {
+                options = {
+                  port = mkOption {
+                    type = port;
+                    description = "The internal port for this subdomain.";
+                  };
+                };
+              });
               default = { };
               example = {
-                api = 9100;
-                auth = 6100;
+                api.port = 9100;
+                auth.port = 6100;
               };
-              description = "A list of subdomain prefixes the container should register.";
+              description = "A set of subdomain configurations the container should register.";
             };
 
             upstreamErrors = mkOption {
@@ -179,7 +186,12 @@ in {
       privateNetwork = true;
       hostAddress = "10.${hostNetStr}.${idStr}.1";
       localAddress = "10.${hostNetStr}.${idStr}.2";
-      config = c.containerConfig;
+      config = {
+        system.stateVersion = mkDefault config.system.stateVersion;
+        networking.firewall.allowedTCPPorts = [
+          c.networking.serve.port
+        ] ++ mapAttrsToList (_: subdomain: subdomain.port) c.networking.serve.subdomains;
+      } // c.containerConfig;
     }) localContainers;
   };
 }

@@ -82,8 +82,8 @@ let
       "${baseDomain}.srv" = mkInternalProxy (commonArgs // { port = c.networking.serve.port; });
     };
 
-    subVHosts = lib.mapAttrs' (sub: subPort:
-      lib.nameValuePair "${sub}.${baseDomain}.srv" (mkInternalProxy (commonArgs // { port = subPort; }))
+    subVHosts = lib.mapAttrs' (sub: subCfg:
+      lib.nameValuePair "${sub}.${baseDomain}.srv" (mkInternalProxy (commonArgs // { port = subCfg.port; }))
     ) c.networking.serve.subdomains;
   in mainVHost // subVHosts) localExternalContainers;
 
