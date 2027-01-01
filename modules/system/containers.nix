@@ -85,10 +85,18 @@ in {
               subdomains = mkOption {
                 type = with types; attrsOf (submodule {
                   options = {
+
                     port = mkOption {
                       type = port;
                       description = "The internal port for this subdomain.";
                     };
+
+                    unlisted = mkOption {
+                      type = types.bool;
+                      default = false;
+                      description = "Whether this subdomain should remain unlisted on the directory (i.e. container administration page, etc).";
+                    };
+
                   };
                 });
                 default = { };
@@ -115,6 +123,12 @@ in {
                 type = types.str;
                 default = name;
                 description = "Short service description as seen in the directory listing.";
+              };
+
+              unlisted = mkOption {
+                type = types.bool;
+                default = false;
+                description = "Whether the container's domains should remain unlisted on the directory (i.e. internal administration pages, etc).";
               };
 
               # read only
@@ -271,8 +285,8 @@ in {
           name = sub;
           domain = "${sub}.${c.networking.serve.domain}.srv";
           url = "https://${sub}.${c.networking.serve.domain}.srv";
-        }) (lib.attrNames c.networking.serve.subdomains);
-      }) config.dro1dSystems.containerMeta.sortedExternalContainers;
+        }) (attrNames (filterAttrs (_sub: subCfg: !subCfg.unlisted) c.networking.serve.subdomains));
+      }) (filter (c: !c.networking.serve.unlisted) config.dro1dSystems.containerMeta.sortedExternalContainers);
     };
   };
 }
