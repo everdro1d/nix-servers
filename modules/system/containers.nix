@@ -226,10 +226,13 @@ in {
       };
     };
 
+    # essentially, this lets containers connect to the public internet using the
+    # server's IP as the 10.x.x.x range of IPs gets blocked at the router
+    # specifying the external interface locks where it can exit from (kinda)
     networking.nat = {
       enable = true;
       internalIPs = [ "10.${hostNetStr}.0.0/16" ];
-      externalInterface = mkDefault "eth0"; # TODO: match host WAN interface
+      externalInterface = config.dro1dSystems.networking.wanInterface;
     };
 
     # container config

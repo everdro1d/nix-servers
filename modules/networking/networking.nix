@@ -26,6 +26,12 @@ in
       description = "10.\${hostNet}.x.x Network to use for containers on this host.";
     };
 
+    wanInterface = mkOption {
+      type = types.str;
+      example = "enp3s0";
+      description = "Primary WAN/LAN network interface used for outbound container NAT.";
+    };
+
     # read only SSOT stuff
 
     coreDomains = mkOption {
