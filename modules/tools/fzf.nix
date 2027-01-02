@@ -1,12 +1,16 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   inherit (lib) mkIf mapAttrs mkEnableOption;
 
   cfg = config.dro1dSystems.tools.fzf;
   users = config.dro1dSystems.system.users.users;
 
-  useBat = if config.dro1dSystems.tools.bat.enable
-           then "bat" else "cat";
+  useBat = if config.dro1dSystems.tools.bat.enable then "bat" else "cat";
 in
 {
   options.dro1dSystems.tools.fzf.enable = mkEnableOption "Enable fzf.";
@@ -18,42 +22,46 @@ in
       ];
 
       shellAliases = {
-        "ff" = "fzf --preview=\"test -f {} && ${useBat} {} || ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\"";
+        "ff" =
+          "fzf --preview=\"test -f {} && ${useBat} {} || ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\"";
       };
     };
 
-    home-manager.users = mapAttrs (username: u: {
+    home-manager.users = mapAttrs (username: _u: {
       programs.fzf =
-      let
-        shell = if config.users.users.${username}.shell != null
-                then config.users.users.${username}.shell
-                else pkgs.bash;
-      in {
-        enable = true;
+        let
+          shell =
+            if config.users.users.${username}.shell != null then
+              config.users.users.${username}.shell
+            else
+              pkgs.bash;
+        in
+        {
+          enable = true;
 
-        defaultOptions = [
-          "--height=70%"
-          "--layout=reverse"
-          "--border"
-          "--info inline"
-        ];
+          defaultOptions = [
+            "--height=70%"
+            "--layout=reverse"
+            "--border"
+            "--info inline"
+          ];
 
-        tmux = mkIf (config.dro1dSystems.tools.tmux.enable) {
-          enableShellIntegration = true;
+          tmux = mkIf config.dro1dSystems.tools.tmux.enable {
+            enableShellIntegration = true;
+          };
+
+          enableBashIntegration = shell == pkgs.bash;
+          enableZshIntegration  = shell == pkgs.zsh;
+          enableFishIntegration = shell == pkgs.fish;
+
+          fileWidget.options = [
+            "--preview=\"test -f {} && ${useBat} {} || ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\""
+          ];
+
+          changeDirWidget.options = [
+            "--preview=\"test -d {} && ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\" || ${useBat} {}"
+          ];
         };
-
-        enableBashIntegration = shell == pkgs.bash;
-        enableZshIntegration  = shell == pkgs.zsh;
-        enableFishIntegration = shell == pkgs.fish;
-
-        fileWidget.options = [
-          "--preview=\"test -f {} && ${useBat} {} || ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\""
-        ];
-
-        changeDirWidget.options = [
-          "--preview=\"test -d {} && ls -lFaG --color=always {} | cut -d':' -f2 | cut -d' ' -f2\" || ${useBat} {}"
-        ];
-      };
     }) users;
   };
 }

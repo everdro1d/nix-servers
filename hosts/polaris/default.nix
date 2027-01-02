@@ -1,8 +1,14 @@
-{ inputs, config, pkgs, ... }:
+{
+  inputs,
+  config,
+  pkgs,
+  ...
+}:
 let
-  inherit(inputs.nix-secrets.private) identity;
-  inherit(config.security.nix-secrets) secrets;
-in {
+  inherit (inputs.nix-secrets.private) identity;
+  inherit (config.security.nix-secrets) secrets;
+in
+{
 
   imports = [
     ./networking.nix

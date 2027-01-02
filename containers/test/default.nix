@@ -1,7 +1,8 @@
 { config, ... }:
 let
   cfg = config.dro1dSystems.containers.test;
-in {
+in
+{
   dro1dSystems.containers.test = {
     enable = true;
     host = "polaris";
@@ -24,14 +25,12 @@ in {
         after = [ "network.target" ];
         serviceConfig = {
           DynamicUser = true;
-          ExecStart = "${pkgs.darkhttpd}/bin/darkhttpd ${
-            pkgs.writeTextDir "index.html" ''
-              <!doctype html>
-              <title>test.srv</title>
-              <h1>It works!</h1>
-              <p>Served from container ID ${toString cfg.networking.id} over HTTPS.</p>
-            ''
-          } --port ${toString cfg.networking.serve.port}";
+          ExecStart = "${pkgs.darkhttpd}/bin/darkhttpd ${pkgs.writeTextDir "index.html" ''
+            <!doctype html>
+            <title>test.srv</title>
+            <h1>It works!</h1>
+            <p>Served from container ID ${toString cfg.networking.id} over HTTPS.</p>
+          ''} --port ${toString cfg.networking.serve.port}";
         };
       };
     };

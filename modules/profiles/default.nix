@@ -2,5 +2,5 @@
   imports = [
   ];
 
-  options.dro1dSystems.profiles = {};
+  options.dro1dSystems.profiles = { };
 }

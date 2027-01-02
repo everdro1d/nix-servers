@@ -11,7 +11,12 @@
 let
   eval = lib.evalModules {
     specialArgs = {
-      inherit inputs self pkgs containerModules;
+      inherit
+        inputs
+        self
+        pkgs
+        containerModules
+        ;
     };
     modules = [
       {
@@ -34,7 +39,8 @@ let
         config._module.check = false;
       }
       ./modules
-    ] ++ containerModules;
+    ]
+    ++ containerModules;
   };
 
   # extra descriptions to add to certain pages
@@ -49,12 +55,15 @@ let
   isOption = node: (node._type or null) == "option";
 
   # check if an attrset has child sub-categories (non-option attrsets)
-  hasSubGroups = node:
+  hasSubGroups =
+    node:
     builtins.isAttrs node
     && !(isOption node)
-    && (lib.filterAttrs (n: v: !(lib.hasPrefix "_" n) && builtins.isAttrs v && !(isOption v)) node) != { };
+    &&
+      (lib.filterAttrs (n: v: !(lib.hasPrefix "_" n) && builtins.isAttrs v && !(isOption v)) node) != { };
 
-  mkPageDoc = path: opts:
+  mkPageDoc =
+    path: opts:
     let
       fullPrefixStr = lib.concatStringsSep "." path;
       parentParts = lib.init path;
@@ -63,38 +72,40 @@ let
       );
       pageDesc = pageDescriptions.${fullPrefixStr} or "";
 
-      optionsJsonDrv = (pkgs.nixosOptionsDoc {
-        options = opts;
-        transformOptions = opt: opt // {
-          declarations = map (decl:
-            let
-              relPath = lib.removePrefix (toString ./.) (toString decl);
-            in {
-              url = "${repoUrl}/blob/${branch}${relPath}";
-              name = "dotfiles${relPath}";
-            }
-          ) opt.declarations;
-        };
-      }).optionsJSON;
+      optionsJsonDrv =
+        (pkgs.nixosOptionsDoc {
+          options = opts;
+          transformOptions =
+            opt:
+            opt
+            // {
+              declarations = map (
+                decl:
+                let
+                  relPath = lib.removePrefix (toString ./.) (toString decl);
+                in
+                {
+                  url = "${repoUrl}/blob/${branch}${relPath}";
+                  name = "dotfiles${relPath}";
+                }
+              ) opt.declarations;
+            };
+        }).optionsJSON;
 
-      parsedOpts = builtins.fromJSON (
-        builtins.readFile "${optionsJsonDrv}/share/doc/nixos/options.json"
-      );
+      parsedOpts = builtins.fromJSON (builtins.readFile "${optionsJsonDrv}/share/doc/nixos/options.json");
 
-      escapePlaceholders = str:
-        lib.replaceStrings
-          [ "<name>" ]
-          [ "&lt;name&gt;" ]
-          str;
+      escapePlaceholders = str: lib.replaceStrings [ "<name>" ] [ "&lt;name&gt;" ] str;
 
       # format to render option sections
-      renderOption = fullName: meta:
+      renderOption =
+        fullName: meta:
         let
           shortName = lib.removePrefix stripPrefix fullName;
-          declLinks = lib.concatMapStringsSep ", " (d:
-            if builtins.isAttrs d then "[${d.name}](${d.url})" else "`${toString d}`"
+          declLinks = lib.concatMapStringsSep ", " (
+            d: if builtins.isAttrs d then "[${d.name}](${d.url})" else "`${toString d}`"
           ) (meta.declarations or [ ]);
-        in ''
+        in
+        ''
           ## ${escapePlaceholders shortName}
 
           ${escapePlaceholders (meta.description or "")}
@@ -123,9 +134,7 @@ let
           ''}
         '';
 
-      body = lib.concatStringsSep "\n---\n\n" (
-        lib.mapAttrsToList renderOption parsedOpts
-      );
+      body = lib.concatStringsSep "\n---\n\n" (lib.mapAttrsToList renderOption parsedOpts);
     in
     pkgs.writeText "page-${lib.last path}.md" ''
       # ${fullPrefixStr}
@@ -133,73 +142,81 @@ let
       ${body}
     '';
 
-
   # build { pages = [ { filePath, doc } ]; summaryLines = [ ... ]; }
-  buildTree = depth: prefixPath: relDir: node: let
-    subGroups = lib.filterAttrs (n: v: !(lib.hasPrefix "_" n) && builtins.isAttrs v && !(isOption v)) node;
-    subGroupNames = builtins.attrNames subGroups;
-    indent = lib.concatStrings (builtins.genList (_: "  ") (depth - 1));
+  buildTree =
+    depth: prefixPath: relDir: node:
+    let
+      subGroups = lib.filterAttrs (
+        n: v: !(lib.hasPrefix "_" n) && builtins.isAttrs v && !(isOption v)
+      ) node;
+      subGroupNames = builtins.attrNames subGroups;
+      indent = lib.concatStrings (builtins.genList (_: "  ") (depth - 1));
 
-    entries = map (name:
-      let
-        subNode = subGroups.${name};
-        fullPath = prefixPath ++ [ name ];
-        slug = if relDir == "" then name else "${relDir}/${name}";
-        canSplitDeeper = depth < maxDepth && hasSubGroups subNode;
-      in
-      if canSplitDeeper then
+      entries = map (
+        name:
         let
-          child = buildTree (depth + 1) fullPath slug subNode;
-          parentDirectOpts = lib.filterAttrs (n: v: !(lib.hasPrefix "_" n) && isOption v) subNode;
-          hasParentOpts = parentDirectOpts != { };
-          parentFile = "${slug}/index.md";
+          subNode = subGroups.${name};
+          fullPath = prefixPath ++ [ name ];
+          slug = if relDir == "" then name else "${relDir}/${name}";
+          canSplitDeeper = depth < maxDepth && hasSubGroups subNode;
+        in
+        if canSplitDeeper then
+          let
+            child = buildTree (depth + 1) fullPath slug subNode;
+            parentDirectOpts = lib.filterAttrs (n: v: !(lib.hasPrefix "_" n) && isOption v) subNode;
+            hasParentOpts = parentDirectOpts != { };
+            parentFile = "${slug}/index.md";
 
-          # index page listing sub-categories when parent has no direct options
-          subNames = builtins.attrNames (
-            lib.filterAttrs (n: v: !(lib.hasPrefix "_" n) && builtins.isAttrs v && !(isOption v)) subNode
-          );
-          pageDesc = pageDescriptions.${lib.concatStringsSep "." fullPath} or "";
-          fallbackIndexDoc = pkgs.writeText "${name}-index.md" ''
-            # ${lib.concatStringsSep "." fullPath}
-            ${lib.optionalString (pageDesc != "") "\n${pageDesc}\n"}
-            Sub-modules under `${lib.concatStringsSep "." fullPath}`:
+            # index page listing sub-categories when parent has no direct options
+            subNames = builtins.attrNames (
+              lib.filterAttrs (n: v: !(lib.hasPrefix "_" n) && builtins.isAttrs v && !(isOption v)) subNode
+            );
+            pageDesc = pageDescriptions.${lib.concatStringsSep "." fullPath} or "";
+            fallbackIndexDoc = pkgs.writeText "${name}-index.md" ''
+              # ${lib.concatStringsSep "." fullPath}
+              ${lib.optionalString (pageDesc != "") "\n${pageDesc}\n"}
+              Sub-modules under `${lib.concatStringsSep "." fullPath}`:
 
-            ${lib.concatMapStringsSep "\n" (sub:
-              let
-                subNode' = subNode.${sub};
-                subHasChildren = (depth + 1) < maxDepth && hasSubGroups subNode';
-                target = if subHasChildren then "${sub}/index.md" else "${sub}.md";
-              in "- [`${sub}`](${target})"
-            ) subNames}
-          '';
-        in {
-          pages = [
-            {
-              filePath = parentFile;
-              doc = if hasParentOpts then mkPageDoc fullPath parentDirectOpts else fallbackIndexDoc;
-            }
-          ] ++ child.pages;
-          summaryLines =
-            [ "${indent}- [${name}](${parentFile})" ]
-            ++ child.summaryLines;
-        }
-      else
-        let
-          leafFile = "${slug}.md";
-        in {
-          pages = [
-            {
-              filePath = leafFile;
-              doc = mkPageDoc fullPath subNode;
-            }
-          ];
-          summaryLines = [ "${indent}- [${name}](${leafFile})" ];
-        }
-    ) subGroupNames;
-  in {
-    pages = lib.concatMap (e: e.pages) entries;
-    summaryLines = lib.concatMap (e: e.summaryLines) entries;
-  };
+              ${lib.concatMapStringsSep "\n" (
+                sub:
+                let
+                  subNode' = subNode.${sub};
+                  subHasChildren = (depth + 1) < maxDepth && hasSubGroups subNode';
+                  target = if subHasChildren then "${sub}/index.md" else "${sub}.md";
+                in
+                "- [`${sub}`](${target})"
+              ) subNames}
+            '';
+          in
+          {
+            pages = [
+              {
+                filePath = parentFile;
+                doc = if hasParentOpts then mkPageDoc fullPath parentDirectOpts else fallbackIndexDoc;
+              }
+            ]
+            ++ child.pages;
+            summaryLines = [ "${indent}- [${name}](${parentFile})" ] ++ child.summaryLines;
+          }
+        else
+          let
+            leafFile = "${slug}.md";
+          in
+          {
+            pages = [
+              {
+                filePath = leafFile;
+                doc = mkPageDoc fullPath subNode;
+              }
+            ];
+            summaryLines = [ "${indent}- [${name}](${leafFile})" ];
+          }
+      ) subGroupNames;
+    in
+    {
+      pages = lib.concatMap (e: e.pages) entries;
+      summaryLines = lib.concatMap (e: e.summaryLines) entries;
+    };
 
   tree = buildTree 1 [ "dro1dSystems" ] "" rootOptions;
 
@@ -356,33 +373,36 @@ let
     }
   '';
 
-  docs = pkgs.runCommand "dotfiles-docs-site" {
-    nativeBuildInputs = [ pkgs.mdbook ];
-  } ''
-    cp -r ${docs-md}/src ./src
-    mkdir -p ./theme
-    cp ${customCss} ./theme/custom.css
+  docs =
+    pkgs.runCommand "dotfiles-docs-site"
+      {
+        nativeBuildInputs = [ pkgs.mdbook ];
+      }
+      ''
+        cp -r ${docs-md}/src ./src
+        mkdir -p ./theme
+        cp ${customCss} ./theme/custom.css
 
-    cat > book.toml << EOF
-    [book]
-    title = "dro1dSystems Server Docs"
-    src = "src"
+        cat > book.toml << EOF
+        [book]
+        title = "dro1dSystems Server Docs"
+        src = "src"
 
-    [output.html]
-    git-repository-icon = "fab-github"
-    git-repository-url = "${repoUrl}"
-    site-url = "/nix-servers/"
-    default-theme = "ayu"
-    preferred-dark-theme = "ayu"
-    additional-css = ["theme/custom.css"]
-    fold.enable = true
-    fold.level = 0
-    EOF
+        [output.html]
+        git-repository-icon = "fab-github"
+        git-repository-url = "${repoUrl}"
+        site-url = "/nix-servers/"
+        default-theme = "ayu"
+        preferred-dark-theme = "ayu"
+        additional-css = ["theme/custom.css"]
+        fold.enable = true
+        fold.level = 0
+        EOF
 
-    mdbook build -d $out
-  '';
-in {
+        mdbook build -d $out
+      '';
+in
+{
   inherit docs docs-md;
   default = docs;
 }
-

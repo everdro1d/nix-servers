@@ -1,4 +1,9 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 # cmds (where hostName == polaris):
 # - sudo nixos-rebuild build-vm --flake .#polaris && ./result/bin/run-polaris-vm
 {
@@ -15,9 +20,21 @@
       };
 
       forwardPorts = [
-        { from = "host"; host.port = 2222; guest.port = 22; }   # SSH: ssh -p 2222 user@localhost
-        { from = "host"; host.port = 8080; guest.port = 80; }   # HTTP
-        { from = "host"; host.port = 8443; guest.port = 443; }  # HTTPS
+        {
+          from = "host";
+          host.port = 2222;
+          guest.port = 22;
+        } # SSH: ssh -p 2222 user@localhost
+        {
+          from = "host";
+          host.port = 8080;
+          guest.port = 80;
+        } # HTTP
+        {
+          from = "host";
+          host.port = 8443;
+          guest.port = 443;
+        } # HTTPS
       ];
     };
 
@@ -34,7 +51,10 @@
     };
 
     # Optional: Prevent server-specific firewall/Tailscale rules from blocking local QEMU port forwarding
-    networking.firewall.allowedTCPPorts = [ 22 80 443 ];
+    networking.firewall.allowedTCPPorts = [
+      22
+      80
+      443
+    ];
   };
 }
-

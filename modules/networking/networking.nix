@@ -50,7 +50,10 @@ in
   config = {
 
     # SSOT. coreDomains defined in reverse-proxy.nix based on corePages' attrNames
-    dro1dSystems.networking.collectedCoreDomains = lib.concatMap (domain: [ "${domain}.srv" "www.${domain}.srv" ]) config.dro1dSystems.networking.coreDomains;
+    dro1dSystems.networking.collectedCoreDomains = lib.concatMap (domain: [
+      "${domain}.srv"
+      "www.${domain}.srv"
+    ]) config.dro1dSystems.networking.coreDomains;
 
     networking = {
       enableIPv6      = true;

@@ -1,27 +1,35 @@
 { config, lib, ... }:
-with lib; let
+with lib;
+let
   meta = config.dro1dSystems.containerMeta;
-in {
+in
+{
   options.dro1dSystems.containers = mkOption {
-    type = with types; attrsOf (submodule ({ name, config, ... }: {
-      options = {
-        enable = lib.mkEnableOption "${name} container";
+    type =
+      with types;
+      attrsOf (
+        submodule (
+          { name, ... }: {
+            options = {
+              enable = lib.mkEnableOption "${name} container";
 
-        host = mkOption {
-          type = types.str;
-          example = "polaris";
-          description = "HostName of the server running this container.";
-        };
+              host = mkOption {
+                type = types.str;
+                example = "polaris";
+                description = "HostName of the server running this container.";
+              };
 
-        containerConfig = mkOption {
-          type = types.deferredModule;
-          default = { };
-          description = "NixOS configuration module passed to `containers.<name>.config`.";
-        };
+              containerConfig = mkOption {
+                type = types.deferredModule;
+                default = { };
+                description = "NixOS configuration module passed to `containers.<name>.config`.";
+              };
 
-      };
-    }));
-    default = {};
+            };
+          }
+        )
+      );
+    default = { };
     description = "Cross-host container definitions";
   };
 

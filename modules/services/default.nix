@@ -5,5 +5,5 @@
     ./tailscale.nix
   ];
 
-  options.dro1dSystems.services = {};
+  options.dro1dSystems.services = { };
 }

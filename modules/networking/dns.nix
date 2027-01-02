@@ -4,21 +4,26 @@ let
   hostNetPolaris = toString hostNets.polaris;
 
   # includes both main domains and www subdomains
-  coreHostRecords = map (domain:
-    "        10.${toString hostNets.polaris}.0.1 ${domain}"
-  ) (config.dro1dSystems.networking.collectedCoreDomains);
+  coreHostRecords = map (
+    domain: "        10.${toString hostNets.polaris}.0.1 ${domain}"
+  ) config.dro1dSystems.networking.collectedCoreDomains;
 
   # Generate "<ip> <domain.srv>" lines for every external container and its subdomains
   # Usually ip is the reverse proxy's ip unless a service has a dedicated host.
-  containerHostRecords = lib.concatMap (c: let
-    targetNet = toString hostNets.${c.host};
-    targetIp = "10.${targetNet}.0.1";
-  in map (d: "        ${targetIp} ${d}") c.networking.serve.collectedDomains) config.dro1dSystems.containerMeta.externalContainers;
+  containerHostRecords = lib.concatMap (
+    c:
+    let
+      targetNet = toString hostNets.${c.host};
+      targetIp = "10.${targetNet}.0.1";
+    in
+    map (d: "        ${targetIp} ${d}") c.networking.serve.collectedDomains
+  ) config.dro1dSystems.containerMeta.externalContainers;
 in
 {
   # polaris hosts the dns server. hostNet is used as a SSOT for the internal network.
   services.coredns = {
-    enable = (config.networking.hostName == "polaris");
+    enable = config.networking.hostName == "polaris";
+/*nixfmt:disable*/
     config = ''
       srv:53 {
         bind 10.${hostNetPolaris}.0.1
@@ -32,12 +37,19 @@ ${lib.concatStringsSep "\n" (coreHostRecords ++ containerHostRecords)}
         errors
       }
     '';
+/*nixfmt:enable*/
   };
 
   boot.kernel.sysctl."net.ipv4.ip_nonlocal_bind" = 1;
 
   systemd.services.coredns = {
-    after = [ "systemd-networkd.service" "network-online.target" ];
-    wants = [ "systemd-networkd.service" "network-online.target" ];
+    after = [
+      "systemd-networkd.service"
+      "network-online.target"
+    ];
+    wants = [
+      "systemd-networkd.service"
+      "network-online.target"
+    ];
   };
 }

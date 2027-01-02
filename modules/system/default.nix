@@ -3,7 +3,6 @@
   imports = [
     ./bootloader
 
-
     ./home-manager.nix
     ./nix.nix
 

@@ -1,6 +1,16 @@
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
-  inherit (lib) mkIf mkEnableOption mkOption types;
+  inherit (lib)
+    mkIf
+    mkEnableOption
+    mkOption
+    types
+    ;
   cfg = config.dro1dSystems.services.tailscale;
 in
 {
@@ -8,12 +18,12 @@ in
     enable = mkEnableOption "Tailscale enable & setup";
     extraSetFlags = mkOption {
       type = with types; listOf str;
-      default = [];
+      default = [ ];
       description = "Extra set flags to be applied to the tailscale daemon.";
     };
     extraUpFlags = mkOption {
       type = with types; listOf str;
-      default = [];
+      default = [ ];
       description = "Extra up flags to be applied to the tailscale daemon.";
     };
   };

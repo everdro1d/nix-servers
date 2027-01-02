@@ -1,14 +1,29 @@
-{ self, config, lib, pkgs, ... }:
+{
+  self,
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
-  inherit (lib) mkIf types mkOption mapAttrs mkEnableOption concatMapStringsSep filter attrValues optionals;
+  inherit (lib)
+    mkIf
+    types
+    mkOption
+    mapAttrs
+    mkEnableOption
+    concatMapStringsSep
+    filter
+    attrValues
+    ;
 
   cfg = config.dro1dSystems.tools.git;
   users = config.dro1dSystems.system.users.users;
 
   allowedSigners = pkgs.writeText "allowed_signers" (
-    concatMapStringsSep "\n" (u:
-      concatMapStringsSep "\n" (key: "${u.identity.email} ${key}") u.identity.pubKeys
-    ) (filter (u: u.identity.pubKeys != []) (attrValues users))
+    concatMapStringsSep "\n" (
+      u: concatMapStringsSep "\n" (key: "${u.identity.email} ${key}") u.identity.pubKeys
+    ) (filter (u: u.identity.pubKeys != [ ]) (attrValues users))
   );
 
 in
@@ -50,77 +65,78 @@ in
       lfs.enable = true;
     };
 
-    home-manager.users = mapAttrs (username: u: {
-      programs.diff-so-fancy = {
-        enable = true;
-        enableGitIntegration = true;
-      };
-
-      programs.git = {
-        enable = true;
-        lfs.enable = true;
-
-        signing = {
-          format = "ssh";
-          key = "~/.ssh/id_ed25519.pub";
-          signByDefault = cfg.signByDefault;
+    home-manager.users = mapAttrs (_username: u: {
+      programs = {
+        diff-so-fancy = {
+          enable = true;
+          enableGitIntegration = true;
         };
 
-        settings = {
-          user = {
-            name = u.identity.name;
-            email = u.identity.email;
+        git = {
+          enable = true;
+          lfs.enable = true;
+
+          signing = {
+            format = "ssh";
+            key = "~/.ssh/id_ed25519.pub";
+            signByDefault = cfg.signByDefault;
           };
 
-          core.sshCommand = "ssh -i ~/.ssh/id_ed25519";
-          gpg.ssh.allowedSignersFile = "${allowedSigners}";
+          settings = {
+            user = {
+              name = u.identity.name;
+              email = u.identity.email;
+            };
 
-          init.defaultBranch = cfg.defaultBranch;
-          push.autoSetupRemote = true;
-          pull.rebase = cfg.defaultPullRebase;
+            core.sshCommand = "ssh -i ~/.ssh/id_ed25519";
+            gpg.ssh.allowedSignersFile = "${allowedSigners}";
 
-          alias = {
-            br = "branch";
-            co = "checkout";
-            st = "status";
-            ls = "log --pretty=format:\"%C(yellow)%h%Cred%d\\\\ %Creset%s%Cblue\\\\ [%cn]\" --decorate";
-            ll = "log --pretty=format:\"%C(yellow)%h%Cred%d\\\\ %Creset%s%Cblue\\\\ [%cn]\" --decorate --numstat";
-            lg = "log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit";
-            cm = "commit -m";
-            ca = "commit -am";
-            dc = "diff --cached";
-            amend = "commit --amend -m";
+            init.defaultBranch = cfg.defaultBranch;
+            push.autoSetupRemote = true;
+            pull.rebase = cfg.defaultPullRebase;
 
-            # aliases for submodule
-            update = "submodule update --init --recursive";
-            foreach = "submodule foreach";
+            alias = {
+              br = "branch";
+              co = "checkout";
+              st = "status";
+              ls = "log --pretty=format:\"%C(yellow)%h%Cred%d\\\\ %Creset%s%Cblue\\\\ [%cn]\" --decorate";
+              ll = "log --pretty=format:\"%C(yellow)%h%Cred%d\\\\ %Creset%s%Cblue\\\\ [%cn]\" --decorate --numstat";
+              lg = "log --color --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %s %Cgreen(%cr) %C(bold blue)<%an>%Creset' --abbrev-commit";
+              cm = "commit -m";
+              ca = "commit -am";
+              dc = "diff --cached";
+              amend = "commit --amend -m";
 
-            # big bois
-            stage-lines = ''!f() { [ -z "$1" ] && echo "Usage: git stage-lines <regex> [pathspec...]" >&2 && return 1; pat="$1"; shift; git diff -U0 -- "$@" | awk -v pat="$pat" '/^diff --git/ { header = $0; printed_header = 0; next } /^(index|---|\+\+\+)/ { header = header "\n" $0; next } /^@@/ { match($0, /\+([0-9]+)/, m); new_line = m[1]; next } /^\+/ { if (substr($0, 2) ~ pat) { if (!printed_header) { print header; printed_header = 1 }; print "@@ -" new_line ",0 +" new_line ",1 @@"; print $0 }; new_line++; next } /^-/ { if (substr($0, 2) ~ pat) { if (!printed_header) { print header; printed_header = 1 }; print "@@ -" new_line ",1 +" new_line ",0 @@"; print $0 }; next }' | git apply --cached --unidiff-zero --allow-empty; }; f'';
-            unstage-lines = ''!f() { [ -z "$1" ] && echo "Usage: git unstage-lines <regex> [pathspec...]" >&2 && return 1; pat="$1"; shift; git diff --cached -U0 -- "$@" | awk -v pat="$pat" '/^diff --git/ { header = $0; printed_header = 0; next } /^(index|---|\+\+\+)/ { header = header "\n" $0; next } /^@@/ { match($0, /\+([0-9]+)/, m); new_line = m[1]; next } /^\+/ { if (substr($0, 2) ~ pat) { if (!printed_header) { print header; printed_header = 1 }; print "@@ -" new_line ",0 +" new_line ",1 @@"; print $0 }; new_line++; next } /^-/ { if (substr($0, 2) ~ pat) { if (!printed_header) { print header; printed_header = 1 }; print "@@ -" new_line ",1 +" new_line ",0 @@"; print $0 }; next }' | git apply --cached --reverse --unidiff-zero --allow-empty; }; f'';
+              # aliases for submodule
+              update = "submodule update --init --recursive";
+              foreach = "submodule foreach";
+
+              # big bois
+              stage-lines = ''!f() { [ -z "$1" ] && echo "Usage: git stage-lines <regex> [pathspec...]" >&2 && return 1; pat="$1"; shift; git diff -U0 -- "$@" | awk -v pat="$pat" '/^diff --git/ { header = $0; printed_header = 0; next } /^(index|---|\+\+\+)/ { header = header "\n" $0; next } /^@@/ { match($0, /\+([0-9]+)/, m); new_line = m[1]; next } /^\+/ { if (substr($0, 2) ~ pat) { if (!printed_header) { print header; printed_header = 1 }; print "@@ -" new_line ",0 +" new_line ",1 @@"; print $0 }; new_line++; next } /^-/ { if (substr($0, 2) ~ pat) { if (!printed_header) { print header; printed_header = 1 }; print "@@ -" new_line ",1 +" new_line ",0 @@"; print $0 }; next }' | git apply --cached --unidiff-zero --allow-empty; }; f'';
+              unstage-lines = ''!f() { [ -z "$1" ] && echo "Usage: git unstage-lines <regex> [pathspec...]" >&2 && return 1; pat="$1"; shift; git diff --cached -U0 -- "$@" | awk -v pat="$pat" '/^diff --git/ { header = $0; printed_header = 0; next } /^(index|---|\+\+\+)/ { header = header "\n" $0; next } /^@@/ { match($0, /\+([0-9]+)/, m); new_line = m[1]; next } /^\+/ { if (substr($0, 2) ~ pat) { if (!printed_header) { print header; printed_header = 1 }; print "@@ -" new_line ",0 +" new_line ",1 @@"; print $0 }; new_line++; next } /^-/ { if (substr($0, 2) ~ pat) { if (!printed_header) { print header; printed_header = 1 }; print "@@ -" new_line ",1 +" new_line ",0 @@"; print $0 }; next }' | git apply --cached --reverse --unidiff-zero --allow-empty; }; f'';
+            };
           };
+
+          ignores = [
+            ".classpath"
+            ".env"
+            ".flattened-pom.xml"
+            ".gradle/"
+            ".idea/"
+            "*.iml"
+            "*.settings"
+            "*.tgz"
+            "tmux-*.log"
+            "bin/"
+            "build/"
+            "out/"
+            "result/"
+            "result"
+            "target/"
+            "__pycache__"
+            "**/.DS_Store"
+          ];
         };
-
-
-        ignores = [
-          ".classpath"
-          ".env"
-          ".flattened-pom.xml"
-          ".gradle/"
-          ".idea/"
-          "*.iml"
-          "*.settings"
-          "*.tgz"
-          "tmux-*.log"
-          "bin/"
-          "build/"
-          "out/"
-          "result/"
-          "result"
-          "target/"
-          "__pycache__"
-          "**/.DS_Store"
-        ];
       };
     }) users;
   };

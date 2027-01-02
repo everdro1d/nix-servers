@@ -8,7 +8,7 @@ in
     # if this is updated, dont forget to update tailscale's terraform config as well
     networking = {
       hostNets.polaris = 233;
-      wanInterface = "eth0"; #TODO: update for hardware
+      wanInterface = "eth0"; # TODO: update for hardware
     };
 
     services.tailscale = {

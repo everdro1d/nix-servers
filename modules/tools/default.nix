@@ -10,7 +10,7 @@
   ];
 
   options.dro1dSystems = {
-    tools        = {};
-    packages     = {};
+    tools = { };
+    packages = { };
   };
 }

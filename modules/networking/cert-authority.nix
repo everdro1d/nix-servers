@@ -1,4 +1,10 @@
-{ inputs, config, lib, pkgs, ... }:
+{
+  inputs,
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # TODO: replace with nix-secrets reference when on hardware
   intermediateKeyPath = "/var/lib/step-ca/secrets/srv-intermediate-ca.key";
@@ -37,7 +43,10 @@ in
       root = "${certs.root.path}";
       crt = "${certs.intermediate.path}";
       key = intermediateKeyPath;
-      dnsNames = [ "ca.srv" "10.${hostNetStr}.0.1" ];
+      dnsNames = [
+        "ca.srv"
+        "10.${hostNetStr}.0.1"
+      ];
 
       metricsAddress = "127.0.0.1:9100";
 
@@ -85,35 +94,46 @@ in
     };
   };
 
-  systemd.services = {
-    step-ca = {
-      after = [ "systemd-networkd.service" "network-online.target" ];
-      wants = [ "systemd-networkd.service" "network-online.target" ];
-      serviceConfig = {
-        DynamicUser = lib.mkForce false;
-        User = "step-ca";
-        Group = "step-ca";
+  systemd = {
+    services = {
+      step-ca = {
+        after = [
+          "systemd-networkd.service"
+          "network-online.target"
+        ];
+        wants = [
+          "systemd-networkd.service"
+          "network-online.target"
+        ];
+        serviceConfig = {
+          DynamicUser = lib.mkForce false;
+          User = "step-ca";
+          Group = "step-ca";
+        };
+      };
+
+      update-ca-stats = {
+        description = "Scrape step-ca /metrics and CRL to generate stats.json";
+        after = [
+          "step-ca.service"
+          "caddy.service"
+        ];
+        path = [ pkgs.openssl ];
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${pkgs.python3}/bin/python3 ${../../utils/ca-stats.py} ${certs.root.path}";
+        };
       };
     };
 
-    update-ca-stats = {
-      description = "Scrape step-ca /metrics and CRL to generate stats.json";
-      after = [ "step-ca.service" "caddy.service" ];
-      path = [ pkgs.openssl ];
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = "${pkgs.python3}/bin/python3 ${../../utils/ca-stats.py} ${certs.root.path}";
+    timers.update-ca-stats = {
+      description = "Refresh Polaris CA stats.json every 2 minutes";
+      wantedBy = [ "timers.target" ];
+      timerConfig = {
+        OnBootSec = "20s";
+        OnUnitActiveSec = "2m";
+        Unit = "update-ca-stats.service";
       };
-    };
-  };
-
-  systemd.timers.update-ca-stats = {
-    description = "Refresh Polaris CA stats.json every 2 minutes";
-    wantedBy = [ "timers.target" ];
-    timerConfig = {
-      OnBootSec = "20s";
-      OnUnitActiveSec = "2m";
-      Unit = "update-ca-stats.service";
     };
   };
 }
