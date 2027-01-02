@@ -55,12 +55,24 @@ in
           enable = true;
 
           extraPackages = with pkgs; [
+            # functionality and formatting
             ripgrep
             fd
             gcc
             tree-sitter
+
+            # lsp
+            statix
+            deadnix
+            nixfmt
           ];
         };
+
+        xdg.configFile."statix/statix.toml".text = ''
+          disabled = [
+            "manual_inherit_from",
+          ]
+        '';
       }) users;
     };
   };
