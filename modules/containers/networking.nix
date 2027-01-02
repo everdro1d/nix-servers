@@ -1,5 +1,7 @@
 { config, lib, ... }:
 with lib; let
+  inherit (inputs.nix-secrets.private) certs;
+
   cfg = config.dro1dSystems.containers;
   meta = config.dro1dSystems.containerMeta;
 
@@ -220,6 +222,11 @@ in {
       hostAddress = "10.${hostNetStr}.${idStr}.1";
       localAddress = "10.${hostNetStr}.${idStr}.2";
       config = {
+        security.pki.certificateFiles =
+          [ ]
+          # export the CA's root cert to containers with at least internal access
+          # enables https on internal domains
+          ++ optional (c.networking.outboundAccess != "none") certs.root.path;
         networking.firewall.allowedTCPPorts = [
           c.networking.serve.port
         ] ++ mapAttrsToList (_: subdomain: subdomain.port) c.networking.serve.subdomains;
